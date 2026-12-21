@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { analyzeSkillInjectionRisk } from './urlSafety';
+import { analyzeSkillInjectionRisk } from './urlSafety.ts';
 import { loadSkillsEnvelopeCloud, saveSkillsEnvelopeCloud } from './cloudStore.ts';
 
 export type SkillPermission =
