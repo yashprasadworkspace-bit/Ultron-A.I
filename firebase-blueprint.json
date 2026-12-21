@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and credit balance for an authenticated Ultron AI user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "creditsRemaining": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "creditsRemaining", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Private theme, avatar, voice tuning, and personal intelligence memory settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["ultron-crimson", "gemini-nebula", "emerald-matrix", "solar-obsidian", "pure-daylight"]
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "customAvatarData": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180000
+        },
+        "coreGlowColor": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "voiceRateOffset": {
+          "type": "number"
+        },
+        "voicePitchOffset": {
+          "type": "number"
+        },
+        "autoVoiceMode": {
+          "type": "string",
+          "enum": ["off", "judge-only", "debate-and-judge"]
+        },
+        "interests": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "learningStyle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "preferredTone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "customInstructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "autoLearnEnabled": {
+          "type": "boolean"
+        },
+        "memories": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "theme", "autoVoiceMode", "autoLearnEnabled", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "A conversation thread owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["normal", "fast", "debate"]
+        },
+        "outputType": {
+          "type": "string",
+          "enum": ["chat", "image", "video"]
+        },
+        "roleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "enum": ["", "work", "research", "personal", "code", "ideas"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "mode", "outputType", "roleId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An immutable user or assistant message within a chat thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["normal", "fast", "debate"]
+        },
+        "outputType": {
+          "type": "string",
+          "enum": ["chat", "image", "video"]
+        },
+        "thinkingLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "thinkingSteps": {
+          "type": "array"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["none", "image", "svg", "video", "canvas"]
+        },
+        "mediaBadge": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "mediaPayload": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 450000
+        },
+        "attachmentsMeta": {
+          "type": "array"
+        },
+        "pdfRequested": {
+          "type": "boolean"
+        },
+        "memoriesUsed": {
+          "type": "array"
+        },
+        "providerRoute": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "threadId", "sender", "content", "mode", "outputType", "createdAt"]
+    },
+    "CustomRole": {
+      "title": "CustomRole",
+      "description": "User-authored AI persona and system rule set.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "systemRules": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "description", "systemRules", "createdAt", "updatedAt"]
+    },
+    "SavedSkill": {
+      "title": "SavedSkill",
+      "description": "Saved GitHub Markdown skill loaded into a user's workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "sourceUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24000
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "sourceUrl", "content", "enabled", "createdAt", "updatedAt"]
+    },
+    "PublicShare": {
+      "title": "PublicShare",
+      "description": "Opt-in read-only public snapshot of a shared conversation thread (?share=threadId).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "messages": {
+          "type": "array"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "threadId", "title", "authorName", "messages", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and credit balance document."
+    },
+    "/userSettings/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Private theme, avatar, voice, and personal intelligence settings."
+    },
+    "/threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "User-owned conversation threads."
+    },
+    "/threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Immutable messages inside a conversation thread."
+    },
+    "/customRoles/{roleId}": {
+      "schema": { "$ref": "#/entities/CustomRole" },
+      "description": "User-defined custom roles and system rules."
+    },
+    "/savedSkills/{skillId}": {
+      "schema": { "$ref": "#/entities/SavedSkill" },
+      "description": "User-imported GitHub Markdown skills."
+    },
+    "/publicShares/{shareId}": {
+      "schema": { "$ref": "#/entities/PublicShare" },
+      "description": "Opt-in read-only public shared thread snapshots."
+    }
+  }
+}

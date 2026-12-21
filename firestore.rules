@@ -1,0 +1,539 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidMode(val) {
+      return val is string && (val == 'normal' || val == 'fast' || val == 'debate');
+    }
+
+    function isValidOutputType(val) {
+      return val is string && (val == 'chat' || val == 'image' || val == 'video');
+    }
+
+    function isValidSender(val) {
+      return val is string && (val == 'user' || val == 'assistant');
+    }
+
+    function isValidMediaType(val) {
+      return val is string && (val == 'none' || val == 'image' || val == 'svg' || val == 'video' || val == 'canvas');
+    }
+
+    function isValidTheme(val) {
+      return val is string && (
+        val == 'ultron-crimson' ||
+        val == 'gemini-nebula' ||
+        val == 'emerald-matrix' ||
+        val == 'solar-obsidian' ||
+        val == 'pure-daylight'
+      );
+    }
+
+    function isValidAutoVoiceMode(val) {
+      return val is string && (val == 'off' || val == 'judge-only' || val == 'debate-and-judge');
+    }
+
+    function isValidThreadLabel(val) {
+      return val is string && val.size() <= 32 && (
+        val == '' ||
+        val == 'work' ||
+        val == 'research' ||
+        val == 'personal' ||
+        val == 'code' ||
+        val == 'ideas'
+      );
+    }
+
+    // --- Validation Blueprints (Pillar 2: Anti-Update-Gap) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'creditsRemaining', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'creditsRemaining', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.creditsRemaining is number && data.creditsRemaining >= 0 && data.creditsRemaining <= 25
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll(['uid', 'theme', 'autoVoiceMode', 'autoLearnEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'theme', 'avatarId', 'customAvatarData', 'coreGlowColor',
+          'voiceRateOffset', 'voicePitchOffset', 'autoVoiceMode',
+          'interests', 'learningStyle', 'preferredTone', 'customInstructions',
+          'autoLearnEnabled', 'memories', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidTheme(data.theme)
+        && isValidAutoVoiceMode(data.autoVoiceMode)
+        && data.autoLearnEnabled is bool
+        && (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 64))
+        && (!('customAvatarData' in data) || (data.customAvatarData is string && data.customAvatarData.size() <= 180000))
+        && (!('coreGlowColor' in data) || (data.coreGlowColor is string && data.coreGlowColor.size() <= 32))
+        && (!('voiceRateOffset' in data) || (data.voiceRateOffset is number && data.voiceRateOffset >= -0.4 && data.voiceRateOffset <= 0.4))
+        && (!('voicePitchOffset' in data) || (data.voicePitchOffset is number && data.voicePitchOffset >= -0.4 && data.voicePitchOffset <= 0.4))
+        && (!('interests' in data) || (data.interests is string && data.interests.size() <= 1000))
+        && (!('learningStyle' in data) || (data.learningStyle is string && data.learningStyle.size() <= 200))
+        && (!('preferredTone' in data) || (data.preferredTone is string && data.preferredTone.size() <= 200))
+        && (!('customInstructions' in data) || (data.customInstructions is string && data.customInstructions.size() <= 4000))
+        && (!('memories' in data) || (data.memories is list && data.memories.size() <= 40 && (data.memories.size() == 0 || data.memories[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'mode', 'outputType', 'roleId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'mode', 'outputType', 'roleId', 'label', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidMode(data.mode)
+        && isValidOutputType(data.outputType)
+        && isValidId(data.roleId)
+        && (!('label' in data) || isValidThreadLabel(data.label))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, threadId) {
+      return data.keys().hasAll(['ownerId', 'threadId', 'sender', 'content', 'mode', 'outputType', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'threadId', 'sender', 'content', 'mode', 'outputType',
+          'thinkingLabel', 'thinkingSteps', 'mediaType', 'mediaBadge',
+          'mediaPayload', 'attachmentsMeta', 'pdfRequested', 'memoriesUsed',
+          'providerRoute', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.threadId)
+        && data.threadId == threadId
+        && isValidSender(data.sender)
+        && data.content is string && data.content.size() <= 100000
+        && isValidMode(data.mode)
+        && isValidOutputType(data.outputType)
+        && (!('thinkingLabel' in data) || (data.thinkingLabel is string && data.thinkingLabel.size() <= 200))
+        && (!('thinkingSteps' in data) || (data.thinkingSteps is list && data.thinkingSteps.size() <= 8 && (data.thinkingSteps.size() == 0 || data.thinkingSteps[0] is map)))
+        && (!('mediaType' in data) || isValidMediaType(data.mediaType))
+        && (!('mediaBadge' in data) || (data.mediaBadge is string && data.mediaBadge.size() <= 100))
+        && (!('mediaPayload' in data) || (data.mediaPayload is string && data.mediaPayload.size() <= 450000))
+        && (!('attachmentsMeta' in data) || (data.attachmentsMeta is list && data.attachmentsMeta.size() <= 10 && (data.attachmentsMeta.size() == 0 || data.attachmentsMeta[0] is string)))
+        && (!('pdfRequested' in data) || data.pdfRequested is bool)
+        && (!('memoriesUsed' in data) || (data.memoriesUsed is list && data.memoriesUsed.size() <= 12 && (data.memoriesUsed.size() == 0 || data.memoriesUsed[0] is string)))
+        && (!('providerRoute' in data) || (data.providerRoute is string && data.providerRoute.size() <= 140))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomRole(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'description', 'systemRules', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'systemRules', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() <= 240
+        && data.systemRules is string && data.systemRules.size() >= 1 && data.systemRules.size() <= 8000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedSkill(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'sourceUrl', 'content', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'sourceUrl', 'content', 'enabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.sourceUrl is string && data.sourceUrl.size() <= 500
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 24000
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicShare(data, shareId) {
+      return data.keys().hasAll(['ownerId', 'threadId', 'title', 'authorName', 'messages', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'threadId', 'title', 'authorName', 'messages', 'active', 'expiresAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.threadId)
+        && data.threadId == shareId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.messages is list && data.messages.size() <= 100 && (data.messages.size() == 0 || data.messages[0] is map)
+        && data.active is bool
+        && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (Pillar 6: Private PII Isolation, No List, Immutable Financial Fields) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().creditsRemaining == 25
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().creditsRemaining == existing().creditsRemaining
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: UpdateProfileOnly (creditsRemaining is protected and server-managed)
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        );
+      // Disallow client deletion of user profile documents to prevent delete-and-recreate credit resets
+      allow delete: if false;
+    }
+
+    // --- Collection: /userSettings/{userId} (Private Preferences & Personal Intelligence) ---
+    match /userSettings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && isOwner(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: UpdateSettings
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'theme', 'avatarId', 'customAvatarData', 'coreGlowColor',
+            'voiceRateOffset', 'voicePitchOffset', 'autoVoiceMode',
+            'interests', 'learningStyle', 'preferredTone', 'customInstructions',
+            'autoLearnEnabled', 'memories', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: /threads/{threadId} ---
+    match /threads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidChatThread(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidChatThread(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: UpdateThreadMetadata
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'outputType', 'roleId', 'label', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(threadId) && existing().ownerId == request.auth.uid;
+
+      // --- Subcollection: /threads/{threadId}/messages/{messageId} (Pillar 1: Master Gate) ---
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/threads/$(threadId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), threadId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/threads/$(threadId))
+          && get(/databases/$(database)/documents/threads/$(threadId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/threads/$(threadId))
+          && get(/databases/$(database)/documents/threads/$(threadId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // --- Collection: /customRoles/{roleId} ---
+    match /customRoles/{roleId} {
+      allow get: if isSignedIn() && isValidId(roleId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(roleId)
+        && isValidCustomRole(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(roleId)
+        && isValidCustomRole(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: EditCustomRole
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'systemRules', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(roleId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /savedSkills/{skillId} ---
+    match /savedSkills/{skillId} {
+      allow get: if isSignedIn() && isValidId(skillId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(skillId)
+        && isValidSavedSkill(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(skillId)
+        && isValidSavedSkill(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: ToggleOrEditSkill
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sourceUrl', 'content', 'enabled', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(skillId) && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidStudioDocument(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'payloadJson', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'studioKind', 'payloadJson', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('studioKind' in data) || (data.studioKind is string && data.studioKind.size() <= 40))
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 120000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiToolVote(data) {
+      return data.keys().hasAll(['ownerId', 'toolId', 'tier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'toolId', 'tier', 'rationale', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.toolId)
+        && data.tier is string && (data.tier == 'S' || data.tier == 'A' || data.tier == 'B' || data.tier == 'C' || data.tier == 'D')
+        && (!('rationale' in data) || (data.rationale is string && data.rationale.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiToolReview(data) {
+      return data.keys().hasAll(['ownerId', 'toolId', 'rating', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'toolId', 'rating', 'pros', 'cons', 'useCase', 'body', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.toolId)
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 1200
+        && (!('pros' in data) || (data.pros is string && data.pros.size() <= 300))
+        && (!('cons' in data) || (data.cons is string && data.cons.size() <= 300))
+        && (!('useCase' in data) || (data.useCase is string && data.useCase.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaperTradingAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'cashBalanceUsd', 'liveTradingAllowed', 'payloadJson', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'cashBalanceUsd', 'liveTradingAllowed', 'payloadJson', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.liveTradingAllowed == false
+        && data.cashBalanceUsd is number && data.cashBalanceUsd >= 0 && data.cashBalanceUsd <= 10000000
+        && data.payloadJson is string && data.payloadJson.size() <= 120000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /publicShares/{shareId} (Opt-in Read-Only Shared Snapshots with Expiry Guard) ---
+    match /publicShares/{shareId} {
+      allow get: if isValidId(shareId) && (
+        (existing().active == true && (!('expiresAt' in existing()) || existing().expiresAt == null || existing().expiresAt > request.time)) ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(shareId)
+        && isValidPublicShare(incoming(), shareId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(shareId)
+        && isValidPublicShare(incoming(), shareId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().threadId == existing().threadId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: UpdateOrTogglePublicShare
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'authorName', 'messages', 'active', 'expiresAt', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(shareId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /aiToolVotes/{voteId} (Caller-Scoped Tier Votes) ---
+    match /aiToolVotes/{voteId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(voteId)
+        && isValidAiToolVote(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(voteId)
+        && isValidAiToolVote(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().toolId == existing().toolId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(voteId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /aiToolReviews/{reviewId} (Caller-Scoped Moderated Tool Reviews) ---
+    match /aiToolReviews/{reviewId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidAiToolReview(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidAiToolReview(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().toolId == existing().toolId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(reviewId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Owner-Isolated Multi-Studio Collections: creativeProjects, learningPlans, habitRecords, workflows, tradingWatchlists ---
+    match /creativeProjects/{docId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(docId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /learningPlans/{docId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(docId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /habitRecords/{docId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(docId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /workflows/{docId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(docId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /tradingWatchlists/{docId} {
+      allow get, list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(docId) && isValidStudioDocument(incoming())
+        && existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(docId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: /paperTradingAccounts/{userId} (Strict Simulation-Only Invariant: liveTradingAllowed == false) ---
+    match /paperTradingAccounts/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPaperTradingAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPaperTradingAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+  }
+}

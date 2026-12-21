@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.ultron-media-cache/
+.ultron-task-checkpoints/
+.ultron-skills-store/
+.ultron-engineering-store/
+.vercel
+service-account*.json
+

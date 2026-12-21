@@ -1,0 +1,1190 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "katex/dist/katex.min.css";
+
+@property --ambient-glow-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(224, 90, 43, 0.11);
+}
+
+@property --ambient-glow-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(245, 139, 76, 0.08);
+}
+
+@layer base {
+  /* ==========================================================================
+     ULTRON A.I. — TWO-MODE CENTRALIZED DESIGN TOKENS (LIGHT & DARK ONLY)
+     ========================================================================== */
+
+  /* LIGHT MODE: Warm cream canvas, beige/ivory surfaces, crisp white panels, burnt orange accents */
+  :root,
+  [data-appearance="light"] {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --bg-canvas: #F6F2EA;
+    --bg-sidebar: #EDE7DC;
+    --bg-surface: rgba(255, 255, 255, 0.86);
+    --bg-surface-solid: #FFFFFF;
+    --bg-elevated: #ECE6DA;
+    --bg-input: #FFFFFF;
+    --bg-user-bubble: #EAE3D6;
+    --bg-code: #161413;
+
+    --border-subtle: rgba(25, 23, 21, 0.08);
+    --border-strong: rgba(25, 23, 21, 0.15);
+
+    --text-primary: #191715;
+    --text-secondary: #48423C;
+    --text-muted: #787169;
+
+    --accent-primary: #E05A2B;
+    --accent-secondary: #F28B4E;
+    --accent-soft: rgba(224, 90, 43, 0.1);
+    --accent-border: rgba(224, 90, 43, 0.32);
+
+    --cta-bg: #191715;
+    --cta-text: #FAF7F2;
+    --cta-hover: #2C2825;
+
+    --ambient-glow-1: rgba(224, 90, 43, 0.11);
+    --ambient-glow-2: rgba(214, 174, 126, 0.13);
+    --core-glow: #E05A2B;
+    --is-light: 1;
+  }
+
+  /* DARK MODE: Deep charcoal canvas, near-black surfaces, lifted graphite panels, glowing orange accents */
+  .dark,
+  [data-appearance="dark"] {
+    --bg-canvas: #111010;
+    --bg-sidebar: #161514;
+    --bg-surface: rgba(28, 26, 25, 0.84);
+    --bg-surface-solid: #1D1B1A;
+    --bg-elevated: #252220;
+    --bg-input: #1A1817;
+    --bg-user-bubble: #262321;
+    --bg-code: #121110;
+
+    --border-subtle: rgba(255, 245, 235, 0.08);
+    --border-strong: rgba(255, 245, 235, 0.16);
+
+    --text-primary: #F5F2EC;
+    --text-secondary: #CBC4BB;
+    --text-muted: #938C84;
+
+    --accent-primary: #F06A38;
+    --accent-secondary: #FF9457;
+    --accent-soft: rgba(240, 106, 56, 0.15);
+    --accent-border: rgba(240, 106, 56, 0.38);
+
+    --cta-bg: #F5F2EC;
+    --cta-text: #111010;
+    --cta-hover: #FFFFFF;
+
+    --ambient-glow-1: rgba(240, 106, 56, 0.18);
+    --ambient-glow-2: rgba(255, 148, 87, 0.09);
+    --core-glow: #F06A38;
+    --is-light: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    letter-spacing: 0.004em;
+    overscroll-behavior: none;
+    transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Hidden scrollbar for compact single-row horizontal toolbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Layered atmospheric canvas depth — warm cream light & deep obsidian charcoal dark */
+.ultron-ambient-canvas {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 74% 46% at 50% -10%, var(--ambient-glow-1), transparent 72%),
+    radial-gradient(ellipse 62% 40% at 85% 18%, var(--ambient-glow-2), transparent 72%),
+    radial-gradient(ellipse 68% 42% at 50% 108%, var(--ambient-glow-2), transparent 74%);
+}
+
+@keyframes ultron-ambient-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(1.5%, -1.5%, 0) scale(1.045);
+    opacity: 0.96;
+  }
+}
+
+.ultron-ambient-drift {
+  animation: ultron-ambient-drift 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Precision hairline architectural grid */
+.ultron-architectural-grid {
+  background-size: 64px 64px;
+  background-image:
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 72% 58% at 50% 34%, rgba(0, 0, 0, 0.44) 0%, rgba(0, 0, 0, 0.12) 54%, transparent 84%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 58% at 50% 34%, rgba(0, 0, 0, 0.44) 0%, rgba(0, 0, 0, 0.12) 54%, transparent 84%);
+}
+
+.ultron-glass {
+  background-color: rgba(246, 242, 234, 0.8);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.dark .ultron-glass {
+  background-color: rgba(17, 16, 16, 0.8);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+
+/* Floating Navigation Surface */
+.ultron-nav-glass {
+  background-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    0 10px 28px -14px rgba(25, 23, 21, 0.09),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .ultron-nav-glass {
+  background-color: rgba(29, 27, 26, 0.84);
+  box-shadow:
+    0 12px 32px -14px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Single-Elevation Precision Glass Command Surface */
+.ultron-dock-glass {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 20px 50px -22px rgba(25, 23, 21, 0.14),
+    0 4px 14px -6px rgba(25, 23, 21, 0.06),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.98);
+}
+
+.dark .ultron-dock-glass {
+  background-color: rgba(29, 27, 26, 0.9);
+  box-shadow:
+    0 24px 56px -18px rgba(0, 0, 0, 0.62),
+    0 6px 18px -6px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Refined Floating Card Elevation */
+.ultron-floating-card {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    0 12px 32px -20px rgba(25, 23, 21, 0.1),
+    0 2px 6px -2px rgba(25, 23, 21, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .ultron-floating-card {
+  background-color: var(--bg-surface-solid);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    0 14px 36px -18px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Single-Elevation Interactive Surface Tile */
+.ultron-surface-tile {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    0 8px 20px -12px rgba(25, 23, 21, 0.09),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .ultron-surface-tile {
+  background-color: rgba(29, 27, 26, 0.86);
+  box-shadow:
+    0 10px 26px -14px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Floating glass surface for compact controls & menus */
+.ultron-pill-glass {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    0 8px 22px -10px rgba(25, 23, 21, 0.09),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .ultron-pill-glass {
+  background-color: rgba(29, 27, 26, 0.88);
+  box-shadow:
+    0 10px 26px -12px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+.ultron-composer-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.ultron-composer-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.ultron-composer-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ultron-composer-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+@keyframes ultron-dock-breathe {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.015);
+  }
+}
+
+@keyframes ultron-dock-rail-sweep {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+
+.animate-dock-breathe {
+  animation: ultron-dock-breathe 4.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-dock-rail-sweep {
+  animation: ultron-dock-rail-sweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* Frame-rate-independent wall-clock text-cursor typing indicator */
+@keyframes ultron-caret-breathe {
+  0%, 100% {
+    opacity: 0.96;
+    transform: scaleY(1);
+  }
+  48% {
+    opacity: 0.22;
+    transform: scaleY(0.84);
+  }
+  52% {
+    opacity: 0.22;
+    transform: scaleY(0.84);
+  }
+}
+
+@keyframes ultron-caret-halo {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.14;
+    transform: scale(0.82);
+  }
+}
+
+.animate-caret-breathe {
+  animation: ultron-caret-breathe 1.08s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-caret-halo {
+  animation: ultron-caret-halo 1.08s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Scoped theme cross-fade transition (applied briefly on theme switch) */
+html.theme-crossfading,
+html.theme-crossfading *,
+html.theme-crossfading *::before,
+html.theme-crossfading *::after {
+  transition-property:
+    background-color,
+    color,
+    border-color,
+    fill,
+    stroke,
+    box-shadow,
+    outline-color,
+    --ambient-glow-1,
+    --ambient-glow-2 !important;
+  transition-duration: 320ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* KaTeX theme sync */
+.katex {
+  color: var(--text-primary);
+  font-size: 1.03em;
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 0;
+}
+
+/* Core orbital & spring animations */
+@keyframes ultron-orbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes ultron-orbit-reverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes ultron-breathe {
+  0%, 100% {
+    opacity: 0.52;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.94;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes badge-spring-bounce {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  36% {
+    transform: translate3d(0, -2.5px, 0) scale(1.12);
+  }
+  68% {
+    transform: translate3d(0, 0.5px, 0) scale(0.97);
+  }
+}
+
+@keyframes ultron-audio-ring-inner {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+@keyframes ultron-audio-ring-outer {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.56;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes ultron-orb-breathe {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.58;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes ultron-orb-ripple {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes ultron-orb-speak-wave {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.78;
+  }
+  65% {
+    opacity: 0.24;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+@keyframes ultron-orb-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ultron-orb-spin-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes eq-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-ultron-orbit {
+  animation: ultron-orbit 24s linear infinite;
+  will-change: transform;
+}
+
+.animate-ultron-orbit-reverse {
+  animation: ultron-orbit-reverse 17s linear infinite;
+  will-change: transform;
+}
+
+.animate-ultron-breathe {
+  animation: ultron-breathe 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-badge-spring {
+  animation: badge-spring-bounce 1.28s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  will-change: transform;
+}
+
+.badge-spring-hover {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .badge-spring-hover:hover {
+    transform: scale(1.04);
+  }
+}
+
+.badge-spring-hover:active {
+  transform: scale(0.97);
+}
+
+.animate-audio-ring-inner {
+  animation: ultron-audio-ring-inner 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-audio-ring-outer {
+  animation: ultron-audio-ring-outer 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite 0.52s;
+  will-change: transform, opacity;
+}
+
+.ultron-orb-ring-listening {
+  animation: ultron-orb-ripple 1.85s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.ultron-orb-ring-thinking {
+  animation: ultron-orb-spin 1.65s linear infinite;
+  will-change: transform;
+}
+
+.ultron-orb-ring-thinking-reverse {
+  animation: ultron-orb-spin-reverse 2.4s linear infinite;
+  will-change: transform;
+}
+
+.ultron-orb-ring-speaking {
+  animation: ultron-orb-speak-wave 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.ultron-orb-ring-speaking-delay {
+  animation: ultron-orb-speak-wave 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite 0.45s;
+  will-change: transform, opacity;
+}
+
+.ultron-orb-halo-breathe {
+  animation: ultron-orb-breathe 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Smooth GPU-friendly Debate / Accordion expand-collapse */
+.ultron-accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ultron-accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ultron-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+  transform: translate3d(0, -6px, 0);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ultron-accordion-grid[data-open="true"] > .ultron-accordion-inner {
+  transform: translate3d(0, 0, 0);
+}
+
+.ultron-chevron-rotate {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.animate-eq-1 { animation: eq-bar 0.65s ease-in-out infinite 0ms; will-change: transform; }
+.animate-eq-2 { animation: eq-bar 0.65s ease-in-out infinite 150ms; will-change: transform; }
+.animate-eq-3 { animation: eq-bar 0.65s ease-in-out infinite 300ms; will-change: transform; }
+.animate-eq-4 { animation: eq-bar 0.65s ease-in-out infinite 450ms; will-change: transform; }
+
+@keyframes ultron-shimmer-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.ultron-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-elevated);
+}
+
+.ultron-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.16) 50%,
+    transparent 100%
+  );
+  animation: ultron-shimmer-sweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+.ultron-press {
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .ultron-press:hover:not(:disabled) {
+    transform: scale(1.02);
+  }
+}
+
+.ultron-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@layer base {
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+.ultron-composer-input:focus,
+.ultron-composer-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Crisp zero-blur, zero-vibration streaming animations, edge sweep, orbital pill & energy caret */
+@keyframes ultron-stream-caret {
+  0%, 100% {
+    opacity: 0.96;
+  }
+  50% {
+    opacity: 0.24;
+  }
+}
+
+@keyframes ultron-caret-dissolve {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ultron-edge-sweep {
+  0% {
+    opacity: 0;
+    transform: translateY(-60%) scaleY(0.5);
+  }
+  20% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100%) scaleY(0.9);
+  }
+}
+
+@keyframes ultron-orbital-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ultron-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.38);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ultron-writing-pulse {
+  0%, 100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.38;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes ultron-unread-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  75%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.ultron-writing-dot {
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 10px var(--accent-border);
+  animation: ultron-writing-pulse 1.15s ease-in-out infinite;
+}
+
+.ultron-unread-ping {
+  background-color: var(--accent-primary);
+  animation: ultron-unread-ping 1.45s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.ultron-orbital-ring {
+  border: 1.5px solid transparent;
+  border-top-color: var(--accent-primary);
+  border-right-color: var(--accent-border);
+  animation: ultron-orbital-spin 0.95s linear infinite;
+}
+
+.ultron-wave-bar {
+  background-color: var(--accent-primary);
+  transform-origin: bottom center;
+  border-radius: 999px;
+}
+
+.ultron-wave-bar-1 {
+  animation: ultron-wave-bar 0.78s ease-in-out infinite 0ms;
+}
+
+.ultron-wave-bar-2 {
+  animation: ultron-wave-bar 0.78s ease-in-out infinite 150ms;
+}
+
+.ultron-wave-bar-3 {
+  animation: ultron-wave-bar 0.78s ease-in-out infinite 300ms;
+}
+
+.ultron-message-edge-sweep {
+  position: relative;
+}
+
+.ultron-message-edge-sweep::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--accent-primary) 48%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px var(--accent-border);
+  pointer-events: none;
+  animation: ultron-edge-sweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Zero-footprint luminous caret (negative right margin prevents phantom line-wrap vibration) */
+.ultron-streaming-prose > p:last-child::after,
+.ultron-streaming-prose > h1:last-child::after,
+.ultron-streaming-prose > h2:last-child::after,
+.ultron-streaming-prose > h3:last-child::after,
+.ultron-streaming-prose > ul:last-child > li:last-child::after,
+.ultron-streaming-prose > ol:last-child > li:last-child::after,
+.ultron-streaming-prose > blockquote:last-child > p:last-child::after,
+.ultron-streaming-prose > div:last-child pre > div:last-child > span:last-child::after,
+.ultron-streaming-prose > div:last-child table tbody tr:last-child td:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  margin-right: -4px;
+  vertical-align: -0.14em;
+  border-radius: 999px;
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 8px var(--accent-border);
+  animation: ultron-stream-caret 0.84s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ultron-streaming-complete > p:last-child::after,
+.ultron-streaming-complete > h1:last-child::after,
+.ultron-streaming-complete > h2:last-child::after,
+.ultron-streaming-complete > h3:last-child::after,
+.ultron-streaming-complete > ul:last-child > li:last-child::after,
+.ultron-streaming-complete > ol:last-child > li:last-child::after,
+.ultron-streaming-complete > blockquote:last-child > p:last-child::after,
+.ultron-streaming-complete > div:last-child pre > div:last-child > span:last-child::after,
+.ultron-streaming-complete > div:last-child table tbody tr:last-child td:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  margin-right: -4px;
+  vertical-align: -0.14em;
+  border-radius: 999px;
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 6px var(--accent-border);
+  animation: ultron-caret-dissolve 210ms ease-out forwards;
+  pointer-events: none;
+}
+
+.ultron-stream-caret-inline {
+  display: inline-block;
+  width: 2px;
+  height: 0.98em;
+  border-radius: 999px;
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 8px var(--accent-border);
+  animation: ultron-stream-caret 0.84s ease-in-out infinite;
+}
+
+@keyframes ultron-section-flash-gpu {
+  0% {
+    opacity: 0.95;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.96);
+  }
+}
+
+.ultron-section-highlight {
+  position: relative;
+}
+
+.ultron-section-highlight::after {
+  content: '';
+  position: absolute;
+  inset: -2px -6px;
+  border-radius: 10px;
+  border-left: 3px solid var(--accent-primary);
+  background-color: var(--accent-soft);
+  pointer-events: none;
+  animation: ultron-section-flash-gpu 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .animate-ultron-orbit,
+  .animate-ultron-orbit-reverse,
+  .animate-ultron-breathe,
+  .ultron-ambient-drift,
+  .animate-dock-breathe,
+  .animate-dock-rail-sweep,
+  .animate-caret-breathe,
+  .animate-caret-halo,
+  .animate-badge-spring,
+  .animate-audio-ring-inner,
+  .animate-audio-ring-outer,
+  .ultron-orb-ring-listening,
+  .ultron-orb-ring-thinking,
+  .ultron-orb-ring-thinking-reverse,
+  .ultron-orb-ring-speaking,
+  .ultron-orb-ring-speaking-delay,
+  .ultron-orb-halo-breathe,
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3,
+  .animate-eq-4,
+  .ultron-writing-dot,
+  .ultron-unread-ping,
+  .ultron-orbital-ring,
+  .ultron-wave-bar-1,
+  .ultron-wave-bar-2,
+  .ultron-wave-bar-3,
+  .ultron-message-edge-sweep::before,
+  .ultron-stream-caret-inline,
+  .ultron-section-highlight::after,
+  .ultron-streaming-prose > h1,
+  .ultron-streaming-prose > h2,
+  .ultron-streaming-prose > h3,
+  .ultron-streaming-prose > blockquote,
+  .ultron-streaming-prose > div,
+  .ultron-streaming-prose > ul > li,
+  .ultron-streaming-prose > ol > li,
+  .ultron-streaming-prose > p:last-child::after,
+  .ultron-streaming-prose > h1:last-child::after,
+  .ultron-streaming-prose > h2:last-child::after,
+  .ultron-streaming-prose > h3:last-child::after,
+  .ultron-streaming-prose > ul:last-child > li:last-child::after,
+  .ultron-streaming-prose > ol:last-child > li:last-child::after,
+  .ultron-streaming-prose > blockquote:last-child > p:last-child::after,
+  .ultron-streaming-prose > div:last-child pre > div:last-child > span:last-child::after,
+  .ultron-streaming-prose > div:last-child table tbody tr:last-child td:last-child::after,
+  .ultron-streaming-complete > p:last-child::after,
+  .ultron-streaming-complete > h1:last-child::after,
+  .ultron-streaming-complete > h2:last-child::after,
+  .ultron-streaming-complete > h3:last-child::after,
+  .ultron-streaming-complete > ul:last-child > li:last-child::after,
+  .ultron-streaming-complete > ol:last-child > li:last-child::after,
+  .ultron-streaming-complete > blockquote:last-child > p:last-child::after,
+  .ultron-streaming-complete > div:last-child pre > div:last-child > span:last-child::after,
+  .ultron-streaming-complete > div:last-child table tbody tr:last-child td:last-child::after,
+  .ultron-shimmer::after {
+    animation: none !important;
+  }
+
+  .ultron-message-edge-sweep::before,
+  .animate-audio-ring-inner,
+  .animate-audio-ring-outer,
+  .ultron-orb-ring-listening,
+  .ultron-orb-ring-speaking,
+  .ultron-orb-ring-speaking-delay {
+    display: none !important;
+  }
+
+  .ultron-press,
+  .badge-spring-hover,
+  .ultron-accordion-grid,
+  .ultron-accordion-inner,
+  .ultron-chevron-rotate,
+  .ultron-hero-float,
+  .ultron-halo-breathe,
+  .ultron-ring-orbit-a,
+  .ultron-ring-orbit-b,
+  .ultron-particle-drift,
+  html.theme-crossfading,
+  html.theme-crossfading *,
+  html.theme-crossfading *::before,
+  html.theme-crossfading *::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   3D INFINITY LOGO & MINIMAL HOMEPAGE — GPU-COMPOSITED AMBIENT MOTION
+   ============================================================================ */
+@keyframes ultron-hero-float {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes ultron-halo-breathe {
+  0%, 100% {
+    transform: scale(0.94);
+    opacity: 0.56;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.88;
+  }
+}
+
+@keyframes ultron-ring-orbit-a {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ultron-ring-orbit-b {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ultron-particle-drift {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(var(--px, 4px), var(--py, -9px), 0) scale(1.18);
+    opacity: 0.78;
+  }
+}
+
+.ultron-hero-float {
+  animation: ultron-hero-float 5.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ultron-halo-breathe {
+  animation: ultron-halo-breathe 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ultron-ring-orbit-a {
+  animation: ultron-ring-orbit-a 24s linear infinite;
+  will-change: transform;
+}
+
+.ultron-ring-orbit-b {
+  animation: ultron-ring-orbit-b 32s linear infinite;
+  will-change: transform;
+}
+
+.ultron-particle-drift {
+  animation: ultron-particle-drift var(--pdur, 6s) ease-in-out var(--pdelay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* High-contrast orange CTA for Mentor Clarification & Primary Actions */
+.ultron-mentor-cta {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+  box-shadow: 0 10px 26px -12px var(--core-glow);
+}
+
+.ultron-mentor-cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* ============================================================================
+   ULTRON A.I. STUDIO — SURFACE & TYPOGRAPHY UTILITIES (LIGHT & DARK)
+   ============================================================================ */
+
+:root {
+  --ultron-prose-size: 0.985rem;
+  --ultron-prose-line-height: 1.72;
+  --ultron-measure-max: 72ch;
+  --ultron-radius-panel: 20px;
+  --ultron-radius-card: 16px;
+  --ultron-radius-control: 12px;
+  --ultron-touch-target: 42px;
+  --ultron-touch-target-mobile: 44px;
+}
+
+.ultron-studio-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--ultron-radius-panel);
+  box-shadow:
+    0 12px 30px -16px rgba(25, 23, 21, 0.08),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  transition:
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .ultron-studio-card {
+  box-shadow:
+    0 16px 38px -18px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+}
+
+.ultron-studio-card-interactive:hover {
+  border-color: var(--accent-border);
+  box-shadow:
+    0 16px 34px -14px rgba(25, 23, 21, 0.12),
+    0 0 22px -12px var(--core-glow);
+}
+
+.dark .ultron-studio-card-interactive:hover {
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.7),
+    0 0 26px -14px var(--core-glow),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.ultron-orbital-horizon {
+  background-image:
+    radial-gradient(ellipse 64% 44% at 50% 0%, var(--accent-soft), transparent 74%),
+    radial-gradient(circle at 50% 24%, rgba(25, 23, 21, 0.018) 0%, transparent 56%);
+}
+
+.dark .ultron-orbital-horizon {
+  background-image:
+    radial-gradient(ellipse 64% 44% at 50% 0%, var(--accent-soft), transparent 74%),
+    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.025) 0%, transparent 56%);
+}
+
+/* Ergonomic Interactive Control Sizing */
+.ultron-control-btn {
+  min-height: 38px;
+  padding-inline: 0.75rem;
+  border-radius: var(--ultron-radius-control);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.425rem;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 640px) {
+  .ultron-control-btn {
+    min-height: 44px;
+  }
+}
+
+.ultron-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Editorial Conversation Typography Rhythm */
+.ultron-prose {
+  font-size: var(--ultron-prose-size);
+  line-height: var(--ultron-prose-line-height);
+  letter-spacing: -0.006em;
+}
+
+.ultron-prose p,
+.ultron-prose li {
+  max-width: var(--ultron-measure-max);
+}

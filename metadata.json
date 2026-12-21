@@ -1,0 +1,6 @@
+{
+  "name": "Ultron AI",
+  "description": "Flagship multi-model AI workspace uniting fast responses, parallel 4-model Strong Debate synthesis, creative image and video studio, custom roles, GitHub skills, and cloud persistence.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
