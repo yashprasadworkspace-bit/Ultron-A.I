@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fetchThreadTaskPlans } from '../src/lib/debateSse.ts';
 
 const SAFE_FIRESTORE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -72,5 +73,25 @@ test('[Firestore Thread Sync] firestore.rules retains Master Gate ownership chec
   assert.match(
     storageSrc,
     /if \(!isRecoverableMissingThreadError\(getErr\)\)/,
+  );
+});
+
+test('[Task Plan Sync] rejects API errors instead of treating failed hydration as an empty thread', async () => {
+  await assert.rejects(
+    () =>
+      fetchThreadTaskPlans({
+        threadId: 'thread_1',
+        headers: {},
+        fetchImpl: async () =>
+          new Response(
+            JSON.stringify({
+              error: 'Durable Firestore storage is not configured.',
+              code: 'STORAGE_UNAVAILABLE',
+              detail: null,
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } },
+          ),
+      }),
+    /Durable Firestore storage is not configured.*STORAGE_UNAVAILABLE/,
   );
 });

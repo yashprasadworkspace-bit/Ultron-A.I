@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import zlib from 'node:zlib';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
@@ -13,6 +15,7 @@ import {
   CAPABILITY_OPERATIONAL_STATUSES,
   cleanupExpiredUnapprovedDraftsForCaller,
   CONTINUOUS_IMPROVEMENT_STAGES,
+  configureEngineeringStoreForTesting,
   createIsolatedEngineeringWorkspaceFromAnalysis,
   enforceEngineeringSecurityBoundaries,
   extractSafeProjectZipArchive,
@@ -40,6 +43,14 @@ import { getConfiguredFirebaseProjectId, resetRateLimitStoresForTesting } from '
 import { V1_APPROVED_CHAT_MODELS } from '../server/providers/modelRegistry.ts';
 import { resetTaskStoreForTesting } from '../server/providers/taskStore.ts';
 import { resetStudioStateForTesting } from '../server/studiosService.ts';
+
+const engineeringTestStoreDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ultron-engineering-tests-'));
+configureEngineeringStoreForTesting({ customDir: engineeringTestStoreDir });
+after(() => {
+  if (fs.existsSync(engineeringTestStoreDir)) {
+    fs.rmSync(engineeringTestStoreDir, { recursive: true, force: true });
+  }
+});
 
 interface RunningServer {
   baseUrl: string;

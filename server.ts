@@ -52,6 +52,7 @@ import type { AttachmentPayload } from './server/contextBudget.ts';
 import {
   type CallerVerificationOptions,
   consumeEndpointRateLimit,
+  getConfiguredFirebaseProjectId,
   hasFirebaseAdminCredentials,
   isVercelRuntime,
   type RateCheckResult,
@@ -300,7 +301,88 @@ function applyRateLimitHeaders(res: express.Response, check: RateCheckResult): v
   }
 }
 
+let hasValidatedStartupEnvironment = false;
+
+function validateStartupEnvironment(): void {
+  if (hasValidatedStartupEnvironment) return;
+  hasValidatedStartupEnvironment = true;
+
+  if (!getConfiguredFirebaseProjectId()) {
+    console.error(
+      JSON.stringify({
+        severity: 'ERROR',
+        event: 'required_environment_missing',
+        variable: 'FIREBASE_PROJECT_ID',
+        message: 'Firebase ID token verification is unavailable until a project ID is configured.',
+      }),
+    );
+  }
+  if (isVercelRuntime() && !hasFirebaseAdminCredentials()) {
+    console.warn(
+      JSON.stringify({
+        severity: 'WARNING',
+        event: 'optional_environment_missing',
+        variable: 'FIREBASE_SERVICE_ACCOUNT_JSON',
+        service: 'durable_firestore_storage',
+        message:
+          'Durable task and studio persistence is disabled. Configure a service account for this Firebase project to enable it.',
+      }),
+    );
+  }
+}
+
+function normalizeApiError(body: unknown, status: number): Record<string, unknown> {
+  const source =
+    body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+  return {
+    ...source,
+    error:
+      typeof source.error === 'string'
+        ? source.error
+        : `Request failed with HTTP ${status}.`,
+    code: typeof source.code === 'string' ? source.code : `HTTP_${status}`,
+    detail: typeof source.detail === 'string' ? source.detail : null,
+  };
+}
+
+function getUnexpectedApiError(err: unknown, fallbackCode: string): {
+  status: number;
+  code: string;
+  message: string;
+} {
+  const rawCode =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const code = /^[a-zA-Z0-9/_-]{1,80}$/.test(rawCode) ? rawCode : fallbackCode;
+  const normalizedCode = code.toLowerCase();
+  const status =
+    normalizedCode === 'deadline-exceeded' || normalizedCode.endsWith('/deadline-exceeded')
+      ? 504
+      : normalizedCode === 'unavailable' || normalizedCode.endsWith('/unavailable')
+        ? 503
+        : 500;
+  console.error(
+    JSON.stringify({
+      severity: 'ERROR',
+      event: 'api_route_failed',
+      code,
+      detail: redactSensitiveSecrets(
+        err instanceof Error ? err.message : 'Unexpected route error.',
+      ).slice(0, 500),
+    }),
+  );
+  return {
+    status,
+    code,
+    message: sanitizeFriendlyError(err),
+  };
+}
+
 export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Express {
+  validateStartupEnvironment();
   const deps: ApiAppDeps = {
     runNormalMode,
     runStrongDebateMode,
@@ -347,13 +429,34 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    const sendJson = res.json.bind(res);
+    res.json = ((body?: unknown) =>
+      sendJson(res.statusCode >= 400 ? normalizeApiError(body, res.statusCode) : body)) as express.Response['json'];
+    next();
+  });
 
   const allowedOrigins = new Set([
+    'https://ultron-a-i.vercel.app',
     'https://ultron-ai-three.vercel.app',
     'http://localhost:5173',
     'http://localhost:3000',
     ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim()).filter(Boolean) : [])
   ]);
+  if (process.env.APP_URL) {
+    try {
+      allowedOrigins.add(new URL(process.env.APP_URL).origin);
+    } catch {
+      console.warn(
+        JSON.stringify({
+          severity: 'WARNING',
+          event: 'invalid_optional_environment',
+          variable: 'APP_URL',
+          message: 'APP_URL must be a valid absolute URL; it was not added to the CORS allowlist.',
+        }),
+      );
+    }
+  }
 
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -363,7 +466,10 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Requested-With, X-Ultron-Session',
+      );
     }
     if (req.method === 'OPTIONS') {
       res.sendStatus(204);
@@ -427,10 +533,14 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
 
   app.get('/api/health', (_req, res) => {
     const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+    const cloudStorage = getCloudStorageStatus();
     if (isProd) {
       res.json({
         ok: true,
-        status: 'healthy',
+        status: cloudStorage.persistentAvailable ? 'healthy' : 'degraded',
+        services: {
+          firestorePersistence: cloudStorage.persistentAvailable,
+        },
         timestamp: new Date().toISOString(),
       });
       return;
@@ -440,7 +550,6 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
     const registry = getDefaultModelRegistry();
     const providers = getProvidersHealthMap();
     const providerSnapshots = router.getHealthSnapshots();
-    const cloudStorage = getCloudStorageStatus();
     const approvedModels = deps.getApprovedModelsHealth
       ? deps.getApprovedModelsHealth()
       : router.getApprovedModelsHealth();
@@ -864,8 +973,16 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
           if (resolvedMapPayload && !writer.isClosed()) {
             writer.send('map_payload', { mapPayload: resolvedMapPayload });
           }
-        } catch {
-          // Never block chat response if map enrichment fails
+        } catch (error) {
+          console.warn(
+            JSON.stringify({
+              severity: 'WARNING',
+              event: 'optional_map_enrichment_failed',
+              detail: redactSensitiveSecrets(
+                error instanceof Error ? error.message : 'Map enrichment failed.',
+              ).slice(0, 300),
+            }),
+          );
         }
       }
 
@@ -873,10 +990,26 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
         try {
           await hydrateTaskStoreForCallerFromCloud(gate.caller.key);
         } catch (err) {
-          if (err instanceof CloudStorageUnavailableError || err instanceof TaskPersistenceError) {
-            writer.send('error', { message: err.message, code: err.code });
-            return;
-          }
+          const code =
+            err instanceof CloudStorageUnavailableError || err instanceof TaskPersistenceError
+              ? err.code
+              : 'TASK_STORAGE_READ_FAILED';
+          const message =
+            err instanceof Error
+              ? sanitizeFriendlyError(err)
+              : 'Task storage could not be read. Please retry.';
+          console.error(
+            JSON.stringify({
+              severity: 'ERROR',
+              event: 'chat_task_hydration_failed',
+              code,
+              detail: redactSensitiveSecrets(
+                err instanceof Error ? err.message : 'Task storage read failed.',
+              ).slice(0, 300),
+            }),
+          );
+          writer.send('error', { message, code });
+          return;
         }
       }
 
@@ -890,7 +1023,29 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       }
 
       if ((payload.enableTaskPlanning || payload.taskId) && gate.caller.isAuthenticated) {
-        await persistTaskStoreForCallerToCloud(gate.caller.key).catch(() => undefined);
+        try {
+          await persistTaskStoreForCallerToCloud(gate.caller.key);
+        } catch (err) {
+          const code =
+            err instanceof CloudStorageUnavailableError || err instanceof TaskPersistenceError
+              ? err.code
+              : 'TASK_STORAGE_WRITE_FAILED';
+          console.error(
+            JSON.stringify({
+              severity: 'ERROR',
+              event: 'chat_task_persistence_failed',
+              code,
+              detail: redactSensitiveSecrets(
+                err instanceof Error ? err.message : 'Task storage write failed.',
+              ).slice(0, 300),
+            }),
+          );
+          writer.send('error', {
+            message:
+              'The response completed, but its task plan could not be saved. Check task storage configuration and retry.',
+            code,
+          });
+        }
       }
     } catch (err) {
       if (!sseWriteFailed && !guard.clientAborted() && !res.writableEnded && !res.destroyed) {
@@ -1994,8 +2149,10 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       });
       return;
     }
-    res.status(500).json({
-      error: sanitizeFriendlyError(err),
+    const failure = getUnexpectedApiError(err, 'TASK_REQUEST_FAILED');
+    res.status(failure.status).json({
+      error: failure.message,
+      code: failure.code,
     });
   }
 
@@ -2765,9 +2922,10 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       });
       return;
     }
-    res.status(400).json({
-      error: sanitizeFriendlyError(err),
-      code: 'SKILL_ERROR',
+    const failure = getUnexpectedApiError(err, 'SKILL_REQUEST_FAILED');
+    res.status(failure.status).json({
+      error: failure.message,
+      code: failure.code,
     });
   }
 
@@ -3013,9 +3171,10 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       });
       return;
     }
-    res.status(400).json({
-      error: sanitizeFriendlyError(err),
-      code: 'STUDIO_REQUEST_ERROR',
+    const failure = getUnexpectedApiError(err, 'STUDIO_REQUEST_FAILED');
+    res.status(failure.status).json({
+      error: failure.message,
+      code: failure.code,
     });
   }
 
@@ -4059,7 +4218,7 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
   app.use(
     (
       err: Error & { status?: number; statusCode?: number; type?: string; code?: string },
-      _req: express.Request,
+      req: express.Request,
       res: express.Response,
       next: express.NextFunction,
     ) => {
@@ -4082,6 +4241,7 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       if (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413) {
         res.status(413).json({
           error: 'Request payload exceeds the allowed size limit for this endpoint.',
+          code: 'PAYLOAD_TOO_LARGE',
         });
         return;
       }
@@ -4091,11 +4251,29 @@ export function createApiApp(customDeps: Partial<ApiAppDeps> = {}): express.Expr
       ) {
         res.status(400).json({
           error: 'Malformed JSON request body.',
+          code: 'MALFORMED_JSON',
         });
         return;
       }
-      res.status(500).json({
+      const errorCode = err.code || 'INTERNAL_SERVER_ERROR';
+      console.error(
+        JSON.stringify({
+          severity: 'ERROR',
+          event: 'api_request_failed',
+          method: req.method,
+          path: req.path,
+          code: errorCode,
+          detail: redactSensitiveSecrets(err.message || 'Unhandled server error').slice(0, 500),
+        }),
+      );
+      const statusCandidate = err.status ?? err.statusCode;
+      const status =
+        typeof statusCandidate === 'number' && statusCandidate >= 400 && statusCandidate <= 599
+          ? statusCandidate
+          : 500;
+      res.status(status).json({
         error: 'An unexpected server error occurred. Please try again.',
+        code: errorCode,
       });
     },
   );

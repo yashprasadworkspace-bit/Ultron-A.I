@@ -324,18 +324,54 @@ test('Firebase Auth', 'defense-in-depth claims validation rejects wrong aud, wro
     /issued-at/i,
   );
 
-  // Revoked token error from verifier fails closed
-  await assert.rejects(
-    () =>
-      verifyFirebaseIdToken(dummyThreePart, {
-        checkRevoked: true,
-        verifier: async (_tok, checkRevoked) => {
-          assert.equal(checkRevoked, true);
-          throw new Error('Firebase ID token has been revoked.');
-        },
-      }),
-    /revoked/i,
-  );
+  const priorCheckRevoked = process.env.FIREBASE_CHECK_REVOKED;
+  const priorServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const priorCredentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  process.env.FIREBASE_CHECK_REVOKED = 'true';
+  delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+
+  try {
+    // Revocation lookup stays disabled when Admin credentials are absent.
+    await verifyFirebaseIdToken(dummyThreePart, {
+      verifier: async (_tok, checkRevoked) => {
+        assert.equal(checkRevoked, false);
+        return makeVerifier({})();
+      },
+    });
+
+    const { privateKey } = crypto.generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON = JSON.stringify({
+      type: 'service_account',
+      project_id: projectId,
+      client_email: 'firebase-admin-test@ultron-ai-9b1d4.iam.gserviceaccount.com',
+      private_key: privateKey,
+    });
+
+    // Valid Admin credentials plus explicit opt-in enables the revocation lookup.
+    await assert.rejects(
+      () =>
+        verifyFirebaseIdToken(dummyThreePart, {
+          checkRevoked: true,
+          verifier: async (_tok, checkRevoked) => {
+            assert.equal(checkRevoked, true);
+            throw new Error('Firebase ID token has been revoked.');
+          },
+        }),
+      /revoked/i,
+    );
+  } finally {
+    if (priorCheckRevoked === undefined) delete process.env.FIREBASE_CHECK_REVOKED;
+    else process.env.FIREBASE_CHECK_REVOKED = priorCheckRevoked;
+    if (priorServiceAccount === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    else process.env.FIREBASE_SERVICE_ACCOUNT_JSON = priorServiceAccount;
+    if (priorCredentialsPath === undefined) delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    else process.env.GOOGLE_APPLICATION_CREDENTIALS = priorCredentialsPath;
+  }
 });
 
 test('Firebase Auth', 'resolveCallerIdentity & authorizeGenerationRequest fail closed (401) on bad auth and preserve guest sessions when unauthenticated', async () => {

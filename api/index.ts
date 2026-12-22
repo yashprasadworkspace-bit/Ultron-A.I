@@ -17,7 +17,12 @@ export default function handler(req: Request, res: Response) {
       req.url = '/api/health';
     }
   } catch {
-    // Fallback on URL parse error
+    res.status(400).json({
+      error: 'Malformed API request URL.',
+      code: 'MALFORMED_REQUEST_URL',
+      detail: null,
+    });
+    return;
   }
   return app(req, res);
 }

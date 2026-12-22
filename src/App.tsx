@@ -446,6 +446,9 @@ export default function App() {
     taskPlansById,
     setTaskPlansById,
     activeThreadTaskPlans,
+    isHydratingTaskPlans,
+    taskPlansSyncError,
+    retryHydrateTaskPlans,
     handleApproveTaskStep,
     handleRequestFreshTaskApproval,
     handleReconcileTaskStep,
@@ -6088,7 +6091,7 @@ export default function App() {
 
         {/* Calm Inline Storage & Error Notice Banners */}
         <AnimatePresence>
-          {(errorBanner || storageWarning) && (
+          {(errorBanner || storageWarning || taskPlansSyncError) && (
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -6114,6 +6117,28 @@ export default function App() {
                     style={{ color: 'var(--accent-primary)' }}
                   >
                     Dismiss
+                  </button>
+                </div>
+              )}
+              {taskPlansSyncError && (
+                <div
+                  role="status"
+                  className="px-4 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <span>{taskPlansSyncError}</span>
+                  <button
+                    type="button"
+                    onClick={retryHydrateTaskPlans}
+                    disabled={isHydratingTaskPlans}
+                    className="min-h-[32px] px-3 rounded-lg font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer shrink-0"
+                    style={{ color: 'var(--accent-primary)' }}
+                  >
+                    {isHydratingTaskPlans ? 'Retrying…' : 'Retry task sync'}
                   </button>
                 </div>
               )}

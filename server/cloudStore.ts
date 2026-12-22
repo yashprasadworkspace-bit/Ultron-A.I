@@ -110,7 +110,7 @@ export function getCloudStorageStatus(): {
 export function assertPersistentStorageAvailable(): void {
   if (!isCloudStoreEnabled() && isVercelRuntime()) {
     throw new CloudStorageUnavailableError(
-      'Durable Firestore backend storage is unavailable in serverless deployment because Firebase Admin credentials (FIREBASE_SERVICE_ACCOUNT_JSON) are missing. Ephemeral local disk will not be used.',
+      'Durable Firestore storage is not configured for this serverless deployment. Set FIREBASE_SERVICE_ACCOUNT_JSON to a valid service account for this Firebase project; serverless local disk is not persistent.',
     );
   }
 }

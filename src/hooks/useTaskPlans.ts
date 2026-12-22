@@ -46,10 +46,15 @@ export function useTaskPlans({
   const [enableTaskPlanning, setEnableTaskPlanning] = useState<boolean>(false);
   const [taskPlansById, setTaskPlansById] = useState<Record<string, TaskPlanUI>>({});
   const [isHydratingTaskPlans, setIsHydratingTaskPlans] = useState<boolean>(false);
+  const [taskPlansSyncError, setTaskPlansSyncError] = useState<string | null>(null);
+  const [hydrationRetryCount, setHydrationRetryCount] = useState(0);
 
   const authKey = user?.uid ?? 'guest';
   const prevAuthKeyRef = useRef<string>(authKey);
   const hydrationGenRef = useRef<number>(0);
+  const retryHydrateTaskPlans = useCallback(() => {
+    setHydrationRetryCount((count) => count + 1);
+  }, []);
 
   // Clear stale task plan state whenever the authenticated caller identity changes (sign-in, sign-out, account switch)
   useEffect(() => {
@@ -67,11 +72,13 @@ export function useTaskPlans({
 
     if (!cleanThreadId || !user) {
       setIsHydratingTaskPlans(false);
+      setTaskPlansSyncError(null);
       return;
     }
 
     const controller = new AbortController();
     setIsHydratingTaskPlans(true);
+    setTaskPlansSyncError(null);
 
     void (async () => {
       try {
@@ -84,8 +91,11 @@ export function useTaskPlans({
           return;
         }
         setTaskPlansById((prev) => mergeHydratedTaskPlans(prev, hydrated, cleanThreadId));
-      } catch {
-        // Fail gracefully on transient network/abort errors without breaking chat UI
+      } catch (error) {
+        if (controller.signal.aborted || hydrationGenRef.current !== generation) return;
+        setTaskPlansSyncError(
+          error instanceof Error ? error.message : 'Task plans could not be synchronized.',
+        );
       } finally {
         if (!controller.signal.aborted && hydrationGenRef.current === generation) {
           setIsHydratingTaskPlans(false);
@@ -96,7 +106,7 @@ export function useTaskPlans({
     return () => {
       controller.abort();
     };
-  }, [activeThreadId, authKey, user]);
+  }, [activeThreadId, authKey, hydrationRetryCount, user]);
 
   const activeThreadTaskPlans = useMemo(() => {
     const cleanThreadId = (activeThreadId || '').trim();
@@ -357,6 +367,8 @@ export function useTaskPlans({
     setTaskPlansById,
     activeThreadTaskPlans,
     isHydratingTaskPlans,
+    taskPlansSyncError,
+    retryHydrateTaskPlans,
     syncUpdatedTaskPlan,
     handleApproveTaskStep,
     handleRequestFreshTaskApproval,

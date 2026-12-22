@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { analyzeSkillInjectionRisk } from './urlSafety.ts';
 import { loadSkillsEnvelopeCloud, saveSkillsEnvelopeCloud } from './cloudStore.ts';
+import { isVercelRuntime } from './ledger.ts';
 
 export type SkillPermission =
   | 'read_files'
@@ -454,30 +455,134 @@ export class SkillLifecycleRegistry {
       if (parsed.ownerKey && parsed.ownerKey !== this.ownerKey) {
         return false;
       }
-      this.entries.clear();
-      for (const entry of parsed.entries) {
-        if (!entry || typeof entry.id !== 'string' || typeof entry.content !== 'string') {
-          continue;
-        }
-        const computedHash = computeSkillIntegrityHash(entry.content);
-        if (computedHash !== entry.integrityHash) {
-          // Reject tampered on-disk entries fail-closed
-          continue;
-        }
-        const secReport = inspectSkillSecurity(entry.content, entry.permissions || []);
-        if (!secReport.isSafe || secReport.hasExecutableScriptAttempt) {
-          continue;
-        }
-        this.entries.set(entry.id, {
-          ...entry,
-          ownerKey: this.ownerKey,
-          revision: typeof entry.revision === 'number' ? entry.revision : 1,
-          securityReport: secReport,
-        });
-      }
+      this.replaceEntries(parsed.entries);
       return this.entries.size > 0;
     } catch {
       return false;
+    }
+  }
+
+  hydrateFromCloud(entries: unknown): void {
+    if (!Array.isArray(entries)) {
+      throw new SkillValidationError(
+        'Persisted skill data is malformed and could not be loaded.',
+        500,
+        'INVALID_SKILL_CLOUD_STATE',
+      );
+    }
+    this.replaceEntries(entries);
+  }
+
+  private replaceEntries(entries: unknown[]): void {
+    this.entries.clear();
+    for (const rawEntry of entries) {
+      if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) {
+        continue;
+      }
+      const entry = rawEntry as Record<string, unknown>;
+      if (
+        typeof entry.id !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,120}$/.test(entry.id) ||
+        typeof entry.name !== 'string' ||
+        typeof entry.version !== 'string' ||
+        typeof entry.author !== 'string' ||
+        typeof entry.description !== 'string' ||
+        typeof entry.sourceUrl !== 'string' ||
+        typeof entry.content !== 'string' ||
+        typeof entry.integrityHash !== 'string' ||
+        typeof entry.compatible !== 'boolean' ||
+        typeof entry.installed !== 'boolean' ||
+        typeof entry.enabled !== 'boolean' ||
+        !Array.isArray(entry.permissions)
+      ) {
+        continue;
+      }
+      if (entry.ownerKey && entry.ownerKey !== this.ownerKey) continue;
+      if (
+        entry.category !== 'engineering' &&
+        entry.category !== 'research' &&
+        entry.category !== 'education' &&
+        entry.category !== 'location' &&
+        entry.category !== 'productivity' &&
+        entry.category !== 'security'
+      ) {
+        continue;
+      }
+      if (
+        entry.trustLevel !== 'verified_builtin' &&
+        entry.trustLevel !== 'approved_catalog' &&
+        entry.trustLevel !== 'user_imported' &&
+        entry.trustLevel !== 'untrusted'
+      ) {
+        continue;
+      }
+      const content = entry.content;
+      const permissions = entry.permissions.filter(
+        (permission): permission is SkillPermission =>
+          typeof permission === 'string' &&
+          ALLOWED_V1_SKILL_PERMISSIONS.has(permission as SkillPermission),
+      );
+      if (computeSkillIntegrityHash(content) !== entry.integrityHash) continue;
+      const secReport = inspectSkillSecurity(content, permissions);
+      if (!secReport.isSafe || secReport.hasExecutableScriptAttempt) continue;
+      let previousSnapshot: SkillRegistryEntry['previousSnapshot'];
+      if (entry.previousSnapshot && typeof entry.previousSnapshot === 'object') {
+        const snapshot = entry.previousSnapshot as Record<string, unknown>;
+        if (
+          typeof snapshot.version === 'string' &&
+          typeof snapshot.content === 'string' &&
+          typeof snapshot.integrityHash === 'string' &&
+          Array.isArray(snapshot.permissions)
+        ) {
+          const snapshotPermissions = snapshot.permissions.filter(
+            (permission): permission is SkillPermission =>
+              typeof permission === 'string' &&
+              ALLOWED_V1_SKILL_PERMISSIONS.has(permission as SkillPermission),
+          );
+          const snapshotSecurity = inspectSkillSecurity(snapshot.content, snapshotPermissions);
+          if (
+            computeSkillIntegrityHash(snapshot.content) === snapshot.integrityHash &&
+            snapshotSecurity.isSafe &&
+            !snapshotSecurity.hasExecutableScriptAttempt
+          ) {
+            previousSnapshot = {
+              version: snapshot.version,
+              content: snapshot.content,
+              integrityHash: snapshot.integrityHash,
+              permissions: snapshotPermissions,
+            };
+          }
+        }
+      }
+      const normalized: SkillRegistryEntry = {
+        id: entry.id,
+        name: entry.name,
+        version: entry.version,
+        author: entry.author,
+        category: entry.category,
+        description: entry.description,
+        sourceUrl: entry.sourceUrl,
+        trustLevel: entry.trustLevel,
+        permissions,
+        content,
+        integrityHash: entry.integrityHash,
+        compatible: entry.compatible,
+        ...(typeof entry.compatibilityNote === 'string'
+          ? { compatibilityNote: entry.compatibilityNote }
+          : {}),
+        ownerKey: this.ownerKey,
+        installed: entry.installed,
+        enabled: entry.enabled,
+        ...(typeof entry.installedAt === 'number' ? { installedAt: entry.installedAt } : {}),
+        ...(typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),
+        ...(previousSnapshot ? { previousSnapshot } : {}),
+        revision:
+          typeof entry.revision === 'number' && Number.isFinite(entry.revision)
+            ? entry.revision
+            : 1,
+        securityReport: secReport,
+      };
+      this.entries.set(normalized.id, normalized);
     }
   }
 
@@ -546,7 +651,10 @@ export class SkillLifecycleRegistry {
   }
 
   async persistToCloud(): Promise<void> {
-    this.saveToDisk();
+    if (!isVercelRuntime()) this.saveToDisk();
+    await saveSkillsEnvelopeCloud(this.ownerKey, {
+      entries: this.listInstalled(),
+    });
   }
 
   install(
@@ -746,7 +854,7 @@ export class SkillLifecycleRegistry {
   }
 }
 
-let skillStoreBaseDir = path.resolve(process.cwd(), '.ultron-skills-store');
+let skillStoreBaseDir = ((process.env.VERCEL === '1' || process.env.VERCEL === 'true') ? path.join('/tmp', '.ultron-skills-store') : path.resolve(process.cwd(), '.ultron-skills-store'));
 const callerSkillRegistries = new Map<string, SkillLifecycleRegistry>();
 
 function callerKeyToSafeFilename(callerKey: string): string {
@@ -764,7 +872,9 @@ export function getCallerSkillRegistry(callerKey: string): SkillLifecycleRegistr
   if (existing) {
     return existing;
   }
-  const persistFilePath = path.join(skillStoreBaseDir, callerKeyToSafeFilename(normalizedCaller));
+  const persistFilePath = isVercelRuntime()
+    ? undefined
+    : path.join(skillStoreBaseDir, callerKeyToSafeFilename(normalizedCaller));
   const registry = new SkillLifecycleRegistry(true, {
     ownerKey: normalizedCaller,
     persistFilePath,
@@ -777,7 +887,7 @@ export function configureSkillStoreDirForTesting(customDir?: string): void {
   callerSkillRegistries.clear();
   skillStoreBaseDir = customDir
     ? path.resolve(customDir)
-    : path.resolve(process.cwd(), '.ultron-skills-store');
+    : ((process.env.VERCEL === '1' || process.env.VERCEL === 'true') ? path.join('/tmp', '.ultron-skills-store') : path.resolve(process.cwd(), '.ultron-skills-store'));
 }
 
 export function reloadSkillStoreFromDisk(): void {
@@ -786,13 +896,7 @@ export function reloadSkillStoreFromDisk(): void {
 
 export async function getCallerSkillRegistryAsync(callerKey: string): Promise<SkillLifecycleRegistry> {
   const registry = getCallerSkillRegistry(callerKey);
-  try {
-    const cloudState = await loadSkillsEnvelopeCloud<{ entries?: SkillRegistryEntry[] }>(callerKey);
-    if (cloudState && Array.isArray(cloudState.entries)) {
-      // cloud sync
-    }
-  } catch {
-    // fallback
-  }
+  const cloudState = await loadSkillsEnvelopeCloud<{ entries?: SkillRegistryEntry[] }>(callerKey);
+  if (cloudState) registry.hydrateFromCloud(cloudState.entries);
   return registry;
 }

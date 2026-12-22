@@ -138,6 +138,13 @@ function createInMemoryCloudDb(): {
   return { db, store };
 }
 
+async function closeTestServer(server: http.Server): Promise<void> {
+  server.closeAllConnections();
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+}
+
 function buildMockVerifier(projectId: string) {
   const nowSec = Math.floor(Date.now() / 1000);
   return async (token: string): Promise<DecodedIdToken> => {
@@ -159,6 +166,7 @@ test('Vercel Production Hardening Suite', async (t) => {
   const originalVercel = process.env.VERCEL;
   const originalVercelEnv = process.env.VERCEL_ENV;
   const originalServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const originalCredentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
   t.afterEach(() => {
     setCloudFirestoreForTesting(null);
@@ -171,6 +179,8 @@ test('Vercel Production Hardening Suite', async (t) => {
     else process.env.VERCEL_ENV = originalVercelEnv;
     if (originalServiceAccount === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     else process.env.FIREBASE_SERVICE_ACCOUNT_JSON = originalServiceAccount;
+    if (originalCredentialsPath === undefined) delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    else process.env.GOOGLE_APPLICATION_CREDENTIALS = originalCredentialsPath;
   });
 
   await t.test('1. Static deployment files & vercel adapter entrypoint (api/index.ts) health/secret safety', async () => {
@@ -241,7 +251,7 @@ test('Vercel Production Hardening Suite', async (t) => {
       const rewrittenJson = (await rewrittenRes.json()) as { ok: boolean };
       assert.equal(rewrittenJson.ok, true);
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await closeTestServer(server);
     }
   });
 
@@ -312,9 +322,13 @@ test('Vercel Production Hardening Suite', async (t) => {
           401,
           `${call.method} ${call.path} must fail closed with 401 when unauthenticated`,
         );
+        const errorBody = (await res.json()) as Record<string, unknown>;
+        assert.equal(typeof errorBody.error, 'string');
+        assert.equal(typeof errorBody.code, 'string');
+        assert.ok(Object.prototype.hasOwnProperty.call(errorBody, 'detail'));
       }
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await closeTestServer(server);
     }
   });
 
@@ -399,6 +413,43 @@ test('Vercel Production Hardening Suite', async (t) => {
         }) as DecodedIdToken,
     });
     assert.equal(verified.uid, 'uid_check_1');
+  });
+
+  await t.test('3a. Authenticated Vercel task sync returns actionable structured storage error', async () => {
+    process.env.VERCEL = '1';
+    delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    setCloudFirestoreForTesting(null);
+
+    const projectId = getConfiguredFirebaseProjectId();
+    const app = createApiApp({
+      callerVerificationOptions: {
+        expectedProjectId: projectId,
+        verifier: buildMockVerifier(projectId),
+      },
+    });
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/api/tasks?threadId=thread_1`, {
+        headers: {
+          Authorization: 'Bearer valid.alice.token',
+          Origin: 'https://ultron-a-i.vercel.app',
+        },
+      });
+      assert.equal(response.status, 503);
+      assert.equal(
+        response.headers.get('access-control-allow-origin'),
+        'https://ultron-a-i.vercel.app',
+      );
+      const body = (await response.json()) as Record<string, unknown>;
+      assert.equal(body.code, 'STORAGE_UNAVAILABLE');
+      assert.match(String(body.error), /FIREBASE_SERVICE_ACCOUNT_JSON/);
+      assert.equal(body.detail, null);
+    } finally {
+      await closeTestServer(server);
+    }
   });
 
   await t.test('4. Durable CloudStore persistence across memory reset, >1MB chunked attachment roundtrip, atomic approval claim, & distributed rate limits', async () => {
@@ -552,7 +603,7 @@ test('Vercel Production Hardening Suite', async (t) => {
       const body413 = (await res413.json()) as { error?: string };
       assert.match(body413.error || '', /size limit/i);
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await closeTestServer(server);
     }
 
     // Verify IntelligenceOrchestrator.runStrongDebateMode produces partial synthesis cleanly on Final Judge soft-deadline timeout

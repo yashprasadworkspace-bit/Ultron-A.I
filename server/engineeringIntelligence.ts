@@ -891,7 +891,7 @@ export const DEFAULT_INGESTION_BOUNDS = {
 };
 
 let currentQuotaConfig: CallerQuotaConfig = { ...DEFAULT_CALLER_QUOTAS };
-let engineeringStoreBaseDir = path.resolve(process.cwd(), '.ultron-engineering-store');
+let engineeringStoreBaseDir = ((process.env.VERCEL === '1' || process.env.VERCEL === 'true') ? path.join('/tmp', '.ultron-engineering-store') : path.resolve(process.cwd(), '.ultron-engineering-store'));
 let simulatedExternalPersistentMountVerified = false;
 let simulatedStorageUnavailable = false;
 
@@ -1254,7 +1254,7 @@ export function configureEngineeringStoreForTesting(options?: {
   quarantinedCorruptFiles.length = 0;
   engineeringStoreBaseDir = options?.customDir
     ? path.resolve(options.customDir)
-    : path.resolve(process.cwd(), '.ultron-engineering-store');
+    : ((process.env.VERCEL === '1' || process.env.VERCEL === 'true') ? path.join('/tmp', '.ultron-engineering-store') : path.resolve(process.cwd(), '.ultron-engineering-store'));
   currentQuotaConfig = {
     ...DEFAULT_CALLER_QUOTAS,
     ...(options?.quotas || {}),

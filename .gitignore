@@ -13,3 +13,6 @@ coverage/
 .vercel
 service-account*.json
 
+
+.vercel
+.env*

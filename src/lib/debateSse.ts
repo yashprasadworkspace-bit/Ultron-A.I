@@ -1571,10 +1571,15 @@ export async function fetchThreadTaskPlans(params: {
       signal: params.signal,
     },
   );
-  if (!res.ok) {
-    return [];
-  }
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const message =
+      typeof data.error === 'string'
+        ? data.error
+        : `Task plan sync failed (HTTP ${res.status}).`;
+    const code = typeof data.code === 'string' ? ` [${data.code}]` : '';
+    throw new Error(`${message}${code}`);
+  }
   const rawList = Array.isArray(data.plans)
     ? data.plans
     : Array.isArray(data.tasks)

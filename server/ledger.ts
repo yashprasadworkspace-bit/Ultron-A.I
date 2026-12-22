@@ -1,7 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Request } from 'express';
-import { getApp, getApps, initializeApp, type App } from 'firebase-admin/app';
+import {
+  applicationDefault,
+  cert,
+  getApps,
+  initializeApp,
+  type App,
+  type ServiceAccount,
+} from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
@@ -168,14 +175,27 @@ function loadConfiguredFirebaseProjectId(): string {
   try {
     const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (fs.existsSync(cfgPath)) {
-      const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { projectId?: string };
+      const contents = fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, '');
+      const raw = JSON.parse(contents) as { projectId?: string };
       const fileProjectId = typeof raw.projectId === 'string' ? raw.projectId.trim() : '';
       if (fileProjectId && fileProjectId !== 'remixed-project-id') {
         return fileProjectId;
       }
     }
-  } catch {
-    // Fall back to environment project ID if config cannot be read
+  } catch (error) {
+    const errorCode =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    console.error(
+      JSON.stringify({
+        severity: 'ERROR',
+        event: 'firebase_project_config_invalid',
+        message:
+          'firebase-applet-config.json could not be read; set FIREBASE_PROJECT_ID to the Firebase project ID.',
+        ...(errorCode ? { errorCode } : {}),
+      }),
+    );
   }
   if (envProjectId && envProjectId !== 'remixed-project-id') {
     return envProjectId;
@@ -186,17 +206,142 @@ function loadConfiguredFirebaseProjectId(): string {
 const configuredFirebaseProjectId = loadConfiguredFirebaseProjectId();
 
 let cachedAdminApp: App | null = null;
+let cachedAdminFirestore: Firestore | null = null;
+const loggedFirebaseDiagnostics = new Set<string>();
+
+function logFirebaseDiagnostic(
+  event: string,
+  message: string,
+  error?: unknown,
+): void {
+  if (loggedFirebaseDiagnostics.has(event)) return;
+  loggedFirebaseDiagnostics.add(event);
+  const errorCode =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : undefined;
+  console.error(
+    JSON.stringify({
+      severity: 'ERROR',
+      event,
+      message,
+      ...(errorCode ? { errorCode } : {}),
+    }),
+  );
+}
+
+function parseServiceAccount(rawValue: string): ServiceAccount | null {
+  try {
+    const parsed: unknown = JSON.parse(rawValue.trim().replace(/^\uFEFF/, ''));
+    if (!parsed || typeof parsed !== 'object') return null;
+    const account = parsed as Record<string, unknown>;
+    if (
+      account.type !== 'service_account' ||
+      typeof account.project_id !== 'string' ||
+      !account.project_id.trim() ||
+      typeof account.client_email !== 'string' ||
+      !account.client_email.trim() ||
+      typeof account.private_key !== 'string' ||
+      !account.private_key.includes('-----BEGIN PRIVATE KEY-----') ||
+      !account.private_key.includes('-----END PRIVATE KEY-----')
+    ) {
+      return null;
+    }
+    return {
+      projectId: account.project_id,
+      clientEmail: account.client_email,
+      privateKey: account.private_key,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function readServiceAccountFile(filePath: string): ServiceAccount | null {
+  try {
+    return parseServiceAccount(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function getConfiguredAdminCredential():
+  | ReturnType<typeof cert>
+  | ReturnType<typeof applicationDefault>
+  | null {
+  try {
+    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+    if (serviceAccountJson) {
+      const serviceAccount = parseServiceAccount(serviceAccountJson);
+      if (serviceAccount) {
+        if (serviceAccount.projectId !== configuredFirebaseProjectId) {
+          logFirebaseDiagnostic(
+            'firebase_admin_project_mismatch',
+            'FIREBASE_SERVICE_ACCOUNT_JSON project_id does not match FIREBASE_PROJECT_ID; correct the configured service account.',
+          );
+        } else {
+          return cert(serviceAccount);
+        }
+      } else {
+        logFirebaseDiagnostic(
+          'firebase_admin_credentials_invalid',
+          'FIREBASE_SERVICE_ACCOUNT_JSON is not valid service-account JSON; provide the complete JSON value or a valid GOOGLE_APPLICATION_CREDENTIALS file.',
+        );
+      }
+    }
+
+    const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+    if (credentialsPath) {
+      const resolvedPath = path.resolve(credentialsPath);
+      const serviceAccount = readServiceAccountFile(resolvedPath);
+      if (serviceAccount && serviceAccount.projectId === configuredFirebaseProjectId) {
+        return applicationDefault();
+      }
+      logFirebaseDiagnostic(
+        'google_application_credentials_invalid',
+        'GOOGLE_APPLICATION_CREDENTIALS must point to a readable service-account JSON file for the configured Firebase project.',
+      );
+    }
+
+    const localCredentialsPath = path.resolve(process.cwd(), 'service-account.json');
+    const localServiceAccount = readServiceAccountFile(localCredentialsPath);
+    if (localServiceAccount?.projectId === configuredFirebaseProjectId) {
+      return cert(localServiceAccount);
+    }
+  } catch (error) {
+    logFirebaseDiagnostic(
+      'firebase_admin_credentials_unusable',
+      'Configured Firebase Admin credentials could not be loaded. Verify the service-account JSON and project ID.',
+      error,
+    );
+  }
+  return null;
+}
 
 function getFirebaseAdminApp(): App | null {
   if (!configuredFirebaseProjectId) return null;
   if (cachedAdminApp) return cachedAdminApp;
   try {
-    cachedAdminApp = getApps().length
-      ? getApp()
-      : initializeApp({ projectId: configuredFirebaseProjectId });
+    const existingApp = getApps().find((app) => app.name === '[DEFAULT]');
+    if (existingApp) {
+      cachedAdminApp = existingApp;
+      return cachedAdminApp;
+    }
+    const credential = getConfiguredAdminCredential();
+    cachedAdminApp = initializeApp({
+      projectId: configuredFirebaseProjectId,
+      ...(credential ? { credential } : {}),
+    });
     return cachedAdminApp;
-  } catch {
-    return null;
+  } catch (error) {
+    logFirebaseDiagnostic(
+      'firebase_admin_initialization_failed',
+      'Firebase Admin initialization failed. Check FIREBASE_PROJECT_ID and the configured Admin credentials.',
+      error,
+    );
+    throw new Error(
+      'Firebase Admin initialization failed. Check FIREBASE_PROJECT_ID and the configured Admin credentials.',
+    );
   }
 }
 
@@ -209,10 +354,8 @@ export function getConfiguredFirebaseProjectId(): string {
  * Checks RS256 cryptographic signature against Google's official Firebase public keys,
  * expiration (`exp`), issued-at (`iat`), issuer (`iss`), audience (`aud`), and `sub`/`uid`.
  *
- * Note on revocation checks: `verifyIdToken(token, true)` requires IAM (`roles/firebaseauth.viewer`),
- * which is only available on user-owned GCP projects and not Starter Tier projects. Enable it via
- * `FIREBASE_CHECK_REVOKED=true` when running with IAM access; otherwise verify cryptographically
- * without IAM (works on all Firebase projects).
+ * Revocation checks require valid Firebase Admin credentials and the Firebase Auth IAM permission.
+ * Without both, tokens are verified cryptographically without a revocation lookup.
  */
 export async function verifyFirebaseIdToken(
   token: string,
@@ -229,9 +372,9 @@ export async function verifyFirebaseIdToken(
   }
 
   const checkRevoked =
-    typeof options?.checkRevoked === 'boolean'
-      ? options.checkRevoked
-      : process.env.FIREBASE_CHECK_REVOKED !== 'false';
+    process.env.FIREBASE_CHECK_REVOKED === 'true' &&
+    hasFirebaseAdminCredentials() &&
+    options?.checkRevoked !== false;
 
   let decoded: DecodedIdToken;
   if (options?.verifier) {
@@ -248,17 +391,7 @@ export async function verifyFirebaseIdToken(
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code?: unknown }).code || '')
           : '';
-      // On Starter-tier Firebase projects without IAM `roles/firebaseauth.viewer`, fall back
-      // to cryptographic signature verification unless strict revocation was explicitly mandated.
-      if (
-        checkRevoked &&
-        process.env.FIREBASE_CHECK_REVOKED !== 'true' &&
-        (code === 'auth/insufficient-permission' || code === 'app/invalid-credential')
-      ) {
-        decoded = await getAuth(app).verifyIdToken(trimmed, false);
-      } else {
-        throw err;
-      }
+      throw err;
     }
   }
 
@@ -320,7 +453,19 @@ export async function resolveCallerIdentity(
         isAuthenticated: true,
         authFailed: false,
       };
-    } catch {
+    } catch (err) {
+      const errorCode =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      console.warn(
+        JSON.stringify({
+          severity: 'WARNING',
+          event: 'firebase_auth_token_verification_failed',
+          ...(errorCode ? { errorCode } : {}),
+          message: 'Firebase ID token verification failed; request rejected.',
+        }),
+      );
       // Fail closed — never downgrade an invalid/expired/forged Bearer token to a guest session
       return {
         key: 'auth:invalid',
@@ -529,26 +674,28 @@ export async function authorizeGenerationRequest(
   });
 }
 
-let cachedAdminFirestore: Firestore | null = null;
-
 export function getAdminFirestore(): Firestore | null {
+  if (!hasFirebaseAdminCredentials()) return null;
   const app = getFirebaseAdminApp();
   if (!app) return null;
   if (cachedAdminFirestore) return cachedAdminFirestore;
   try {
     cachedAdminFirestore = getFirestore(app);
     return cachedAdminFirestore;
-  } catch {
-    return null;
+  } catch (error) {
+    logFirebaseDiagnostic(
+      'firebase_admin_firestore_initialization_failed',
+      'Firebase Admin Firestore initialization failed. Check Admin credentials and Firestore access.',
+      error,
+    );
+    throw new Error(
+      'Firebase Admin Firestore initialization failed. Check Admin credentials and Firestore access.',
+    );
   }
 }
 
 export function hasFirebaseAdminCredentials(): boolean {
-  return Boolean(
-    process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
-      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
-      fs.existsSync(path.resolve(process.cwd(), 'service-account.json')),
-  );
+  return getConfiguredAdminCredential() !== null;
 }
 
 export function isVercelRuntime(): boolean {
