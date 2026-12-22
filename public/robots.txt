@@ -1,0 +1,3 @@
+﻿User-agent: *
+Allow: /
+Sitemap: https://ultron-a-i.vercel.app/sitemap.xml
