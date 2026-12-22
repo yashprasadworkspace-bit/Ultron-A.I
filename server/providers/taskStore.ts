@@ -204,7 +204,7 @@ const MAX_STEP_DESC_CHARS = 2_000;
 const MAX_ACTION_TYPE_CHARS = 100;
 const MAX_STEP_PARAMS_BYTES = 16_384;
 
-let taskCheckpointDir = path.resolve(process.cwd(), '.ultron-task-checkpoints');
+let taskCheckpointDir = (process.env.VERCEL === '1' || process.env.VERCEL === 'true') ? path.join('/tmp', '.ultron-task-checkpoints') : path.resolve(process.cwd(), '.ultron-task-checkpoints');
 
 const taskStore = new Map<string, TaskPlan>();
 const activeApprovals = new Map<string, ApprovalTicket>();
