@@ -2,9 +2,9 @@ import type { User } from 'firebase/auth';
 import type { AttachmentItem, AttachmentKind } from '../types/ultron';
 import { buildAuthApiHeaders } from './storage';
 
-export const CLIENT_MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-export const CLIENT_MAX_DOCUMENT_BINARY_BYTES = 5 * 1024 * 1024;
-export const CLIENT_MAX_TEXT_FILE_BYTES = 1 * 1024 * 1024;
+export const CLIENT_MAX_IMAGE_BYTES = 1024 * 1024 * 1024;
+export const CLIENT_MAX_DOCUMENT_BINARY_BYTES = 1024 * 1024 * 1024;
+export const CLIENT_MAX_TEXT_FILE_BYTES = 1024 * 1024 * 1024;
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const BLOCKED_EXTENSIONS = new Set([
@@ -244,18 +244,18 @@ export async function processAndExtractAttachmentFile(
       throw new Error(`Image "${fileName}" is empty.`);
     }
     if (file.size > CLIENT_MAX_IMAGE_BYTES) {
-      throw new Error(`"${fileName}" exceeds the 4 MB image limit.`);
+      throw new Error(`"${fileName}" exceeds the 1 GB image limit.`);
     }
   } else if (classification.isPdf || classification.isDocx) {
     if (file.size <= 0) {
       throw new Error(`Document "${fileName}" is empty.`);
     }
     if (file.size > CLIENT_MAX_DOCUMENT_BINARY_BYTES) {
-      throw new Error(`"${fileName}" exceeds the 5 MB PDF/DOCX document limit.`);
+      throw new Error(`"${fileName}" exceeds the 1 GB PDF/DOCX document limit.`);
     }
   } else {
     if (file.size > CLIENT_MAX_TEXT_FILE_BYTES) {
-      throw new Error(`"${fileName}" exceeds the 1 MB file upload limit.`);
+      throw new Error(`"${fileName}" exceeds the 1 GB file upload limit.`);
     }
   }
 
