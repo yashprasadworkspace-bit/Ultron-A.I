@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
   LayoutGroup,
@@ -174,37 +174,23 @@ const DOCK_MODES: {
   {
     id: 'normal',
     label: 'Normal',
-    tooltip: 'Normal mode Â· Balanced synthesis',
+    tooltip: 'Normal mode · Balanced synthesis',
     tint: 'var(--accent-primary)',
     icon: <Sparkles className="w-3.5 h-3.5" />,
   },
   {
     id: 'fast',
     label: 'Fast',
-    tooltip: 'Fast mode Â· Instant low-latency response',
+    tooltip: 'Fast mode · Instant low-latency response',
     tint: '#06B6D4',
     icon: <Zap className="w-3.5 h-3.5" />,
   },
   {
     id: 'debate',
     label: 'Debate',
-    tooltip: 'Debate mode Â· 4-AI council synthesis',
+    tooltip: 'Debate mode · 4-AI council synthesis',
     tint: '#A855F7',
     icon: <Scale className="w-3.5 h-3.5" />,
-  },
-  {
-    id: 'image',
-    label: 'Image',
-    tooltip: 'Image mode Â· Visual & SVG diagram studio',
-    tint: '#10B981',
-    icon: <ImageIcon className="w-3.5 h-3.5" />,
-  },
-  {
-    id: 'video',
-    label: 'Video',
-    tooltip: 'Video mode Â· Cinematic motion synthesis',
-    tint: '#F59E0B',
-    icon: <Film className="w-3.5 h-3.5" />,
   },
 ];
 
@@ -260,10 +246,10 @@ function pickSupportedAudioMimeType(): string | undefined {
 }
 
 const VOICE_ERROR_MESSAGES: Record<string, string> = {
-  'no-speech': 'No speech detected yet â€” try speaking closer or use Record & Transcribe.',
-  'audio-capture': 'Microphone hardware unavailable â€” check your system audio input.',
-  'not-allowed': 'Microphone permission denied â€” allow mic access in browser settings.',
-  network: 'Browser speech service unavailable â€” switching to Record & Transcribe backup.',
+  'no-speech': 'No speech detected yet — try speaking closer or use Record & Transcribe.',
+  'audio-capture': 'Microphone hardware unavailable — check your system audio input.',
+  'not-allowed': 'Microphone permission denied — allow mic access in browser settings.',
+  network: 'Browser speech service unavailable — switching to Record & Transcribe backup.',
 };
 
 interface AnimatedMicButtonProps {
@@ -301,9 +287,9 @@ const AnimatedMicButton: React.FC<AnimatedMicButtonProps> = React.memo(({
       transition={TACTILE_TRANSITION}
       title={
         isRecordingBackup
-          ? 'Recording audio â€” click to stop & transcribe'
+          ? 'Recording audio — click to stop & transcribe'
           : isListening || isStartingMic
-            ? 'Mic is on â€” click to stop voice dictation'
+            ? 'Mic is on — click to stop voice dictation'
             : 'Voice dictation'
       }
       aria-label={isMicActive ? 'Stop voice dictation' : 'Start voice dictation'}
@@ -884,7 +870,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
       const effectiveUser = user ?? auth?.currentUser ?? null;
 
       if (selectedFiles.length > 1) {
-        setAttachNotice(`Processing ${selectedFiles.length} attachmentsâ€¦`);
+        setAttachNotice(`Processing ${selectedFiles.length} attachments…`);
       }
 
       for (const file of selectedFiles) {
@@ -1029,7 +1015,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
     discardBackupRef.current = false;
     setShowBackupTrigger(false);
     setIsStartingMic(true);
-    setVoiceStatus('Starting microphoneâ€¦ click Mic again to transcribe.');
+    setVoiceStatus('Starting microphone… click Mic again to transcribe.');
 
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       if (sessionId === micSessionIdRef.current) {
@@ -1073,7 +1059,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
         track.onended = () => {
           if (sessionId !== micSessionIdRef.current) return;
           if (mediaRecorderRef.current === recorder && recorder.state !== 'inactive') {
-            setVoiceStatus('Microphone disconnected â€” transcribing captured audioâ€¦');
+            setVoiceStatus('Microphone disconnected — transcribing captured audio…');
             try {
               recorder.stop();
             } catch {
@@ -1087,7 +1073,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
         if (mediaRecorderRef.current !== recorder || sessionId !== micSessionIdRef.current) return;
         setIsStartingMic(false);
         setIsRecordingBackup(true);
-        setVoiceStatus('Recording audioâ€¦ click Mic again to transcribe.');
+        setVoiceStatus('Recording audio… click Mic again to transcribe.');
       };
 
       recorder.ondataavailable = (e) => {
@@ -1118,7 +1104,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
           mediaRecorderRef.current = null;
           setIsStartingMic(false);
           setIsRecordingBackup(false);
-          setVoiceStatus('Microphone recording interrupted â€” please try again.');
+          setVoiceStatus('Microphone recording interrupted — please try again.');
         }
       };
 
@@ -1157,7 +1143,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
         }
 
         setIsTranscribingBackup(true);
-        setVoiceStatus('Transcribing recordingâ€¦');
+        setVoiceStatus('Transcribing recording…');
 
         const abortController = new AbortController();
         transcribeAbortRef.current = abortController;
@@ -1211,7 +1197,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
         } catch (err) {
           if (sessionId !== micSessionIdRef.current) return;
           if (abortController.signal.aborted) {
-            setVoiceStatus('Transcription timed out â€” please try a shorter clip.');
+            setVoiceStatus('Transcription timed out — please try a shorter clip.');
           } else {
             setVoiceStatus(err instanceof Error ? err.message : 'Unable to transcribe audio.');
           }
@@ -1241,7 +1227,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
       if (recorder.state === 'recording') {
         setIsStartingMic(false);
         setIsRecordingBackup(true);
-        setVoiceStatus('Recording audioâ€¦ click Mic again to transcribe.');
+        setVoiceStatus('Recording audio… click Mic again to transcribe.');
       }
     } catch (err) {
       if (sessionId === micSessionIdRef.current) {
@@ -1266,7 +1252,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
       };
       const RecognitionCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
       if (!RecognitionCtor) {
-        setVoiceStatus('Live browser speech unsupported â€” using Record & Transcribe.');
+        setVoiceStatus('Live browser speech unsupported — using Record & Transcribe.');
         void startBackupAudioRecorder();
         return;
       }
@@ -1320,7 +1306,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
           setShowBackupTrigger(false);
           setIsStartingMic(false);
           setIsListening(true);
-          setVoiceStatus('Listening liveâ€¦');
+          setVoiceStatus('Listening live…');
         }
 
         finalTranscriptRef.current = cleanFinal;
@@ -1353,7 +1339,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
         setIsStartingMic(false);
         setIsListening(false);
         setVoiceStatus(
-          VOICE_ERROR_MESSAGES[code] || 'Voice recognition paused â€” try Record & Transcribe.',
+          VOICE_ERROR_MESSAGES[code] || 'Voice recognition paused — try Record & Transcribe.',
         );
         setShowBackupTrigger(true);
       };
@@ -1378,7 +1364,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
       recognitionRef.current = recognition;
       setIsStartingMic(true);
       setIsListening(true);
-      setVoiceStatus('Listening liveâ€¦');
+      setVoiceStatus('Listening live…');
 
       try {
         recognition.start();
@@ -1389,7 +1375,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
             sessionId === micSessionIdRef.current
           ) {
             setShowBackupTrigger(true);
-            setVoiceStatus('No speech detected â€” switch to Record & Transcribe.');
+            setVoiceStatus('No speech detected — switch to Record & Transcribe.');
           }
         }, 5000);
       } catch {
@@ -1538,15 +1524,15 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
   const placeholderText = isFrontPage
     ? 'Ask anything...'
     : outputType === 'video'
-      ? 'Describe a video conceptâ€¦'
+      ? 'Describe a video concept…'
       : outputType === 'image'
         ? imageStyle === 'diagram' || preferSvgDiagram
-          ? 'Describe an SVG diagramâ€¦'
-          : 'Describe an imageâ€¦'
+          ? 'Describe an SVG diagram…'
+          : 'Describe an image…'
         : mode === 'debate'
-          ? 'Ask the Debate councilâ€¦'
+          ? 'Ask the Debate council…'
           : mode === 'fast'
-            ? 'Quick answerâ€¦'
+            ? 'Quick answer…'
             : 'Ask anything...';
 
   const hasVoiceSupport =
@@ -1775,7 +1761,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
                       aria-haspopup="listbox"
                       aria-expanded={modelMenuOpen}
                       aria-label={`Select AI model. Current: ${activeStudioModel.label}`}
-                      title={`Model: ${activeStudioModel.label} â€” ${activeStudioModel.hint}`}
+                      title={`Model: ${activeStudioModel.label} — ${activeStudioModel.hint}`}
                       whileHover={prefersReducedMotion ? undefined : { y: -0.5 }}
                       whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
                       transition={TACTILE_TRANSITION}
@@ -1892,7 +1878,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
                   whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
                   transition={TACTILE_TRANSITION}
                   onClick={() => onOpenDrawer('roles')}
-                  title={`Persona: ${activeRoleName}${enabledSkillsCount > 0 ? ` (+${enabledSkillsCount} skills)` : ''} Â· Configure roles & tools`}
+                  title={`Persona: ${activeRoleName}${enabledSkillsCount > 0 ? ` (+${enabledSkillsCount} skills)` : ''} · Configure roles & tools`}
                   aria-label={`Configure persona: ${activeRoleName}`}
                   className="hidden sm:inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg text-[11px] font-medium cursor-pointer transition-colors hover:bg-black/[0.045]"
                   style={{ color: 'var(--text-secondary)' }}
@@ -2069,7 +2055,7 @@ export const CommandDock: React.FC<CommandDockProps> = React.memo(({
                         }}
                         title={
                           att.warnings && att.warnings.length > 0
-                            ? `${att.name} Â· ${att.warnings.join(' ')}`
+                            ? `${att.name} · ${att.warnings.join(' ')}`
                             : att.name
                         }
                       >
