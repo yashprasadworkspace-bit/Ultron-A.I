@@ -2328,8 +2328,8 @@ export class ModelRouter {
           },
                     {
             provider: 'gemini',
-            model: 'gemini-2.5-flash',
-            label: 'gemini-2.5-flash (Google Search)',
+            model: 'gemini-3.5-flash-lite',
+            label: 'gemini-3.5-flash-lite (Google Search)',
             useWebSearch: true,
             timeoutMs: 20_000,
             fastFailOnRateLimit: true,
@@ -2766,4 +2766,5 @@ export class ModelRouter {
 }
 
 export const defaultModelRouter = new ModelRouter();
+
 
