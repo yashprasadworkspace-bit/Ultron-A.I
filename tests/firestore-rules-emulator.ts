@@ -353,12 +353,14 @@ test('Firestore Emulator Rules: publicShares enforces active/expiry gates for pu
   await assertSucceeds(
     setDoc(doc(dbA, 'publicShares', 'activeShare'), {
       ownerId: 'userA',
-      threadId: 'threadA',
+      threadId: 'activeShare',
       title: 'Shared Debate',
-      snapshotJson: '{"messages":[]}',
-      isActive: true,
+      authorName: 'User A',
+      messages: [],
+      active: true,
       expiresAt: futureExpiry,
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     }),
   );
 
@@ -368,7 +370,8 @@ test('Firestore Emulator Rules: publicShares enforces active/expiry gates for pu
   // Non-owner cannot overwrite or deactivate userA's share
   await assertFails(
     updateDoc(doc(dbB, 'publicShares', 'activeShare'), {
-      isActive: false,
+      active: false,
+      updatedAt: serverTimestamp(),
     }),
   );
 
@@ -377,21 +380,25 @@ test('Firestore Emulator Rules: publicShares enforces active/expiry gates for pu
     const adminDb = context.firestore();
     await setDoc(doc(adminDb, 'publicShares', 'revokedShare'), {
       ownerId: 'userA',
-      threadId: 'threadA',
+      threadId: 'revokedShare',
       title: 'Revoked Share',
-      snapshotJson: '{}',
-      isActive: false,
+      authorName: 'User A',
+      messages: [],
+      active: false,
       expiresAt: futureExpiry,
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     });
     await setDoc(doc(adminDb, 'publicShares', 'expiredShare'), {
       ownerId: 'userA',
-      threadId: 'threadA',
+      threadId: 'expiredShare',
       title: 'Expired Share',
-      snapshotJson: '{}',
-      isActive: true,
+      authorName: 'User A',
+      messages: [],
+      active: true,
       expiresAt: pastExpiry,
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     });
   });
 
