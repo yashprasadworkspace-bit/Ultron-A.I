@@ -1159,19 +1159,26 @@ export async function upsertCloudPublicShare(params: {
       sender: m.sender,
       content: clampString(m.content, 12_000),
       mode: m.mode,
-      thinkingLabel: m.thinkingLabel ? clampString(m.thinkingLabel, 120) : undefined,
-      thinkingSteps: m.thinkingSteps?.slice(0, 8).map((s) => ({
-        turnId: s.turnId ? clampString(s.turnId, 48) : undefined,
-        id: s.id,
-        role: clampString(s.role, 80),
-        model: clampString(s.model, 120),
-        summary: clampString(s.summary, 600),
-        round: s.round,
-        replyTo: s.replyTo ? clampString(s.replyTo, 64) : undefined,
-        fallbackUsed: Boolean(s.fallbackUsed),
-      })),
       createdAt: m.createdAt,
     };
+    if (m.thinkingLabel) {
+      base.thinkingLabel = clampString(m.thinkingLabel, 120);
+    }
+    if (Array.isArray(m.thinkingSteps) && m.thinkingSteps.length > 0) {
+      base.thinkingSteps = m.thinkingSteps.slice(0, 8).map((s) => {
+        const step: ThinkingStep = {
+          id: s.id,
+          role: clampString(s.role, 80),
+          model: clampString(s.model, 120),
+          summary: clampString(s.summary, 600),
+          fallbackUsed: Boolean(s.fallbackUsed),
+        };
+        if (s.turnId) step.turnId = clampString(s.turnId, 48);
+        if (typeof s.round === 'number') step.round = s.round;
+        if (s.replyTo) step.replyTo = clampString(s.replyTo, 64);
+        return step;
+      });
+    }
     if (idx === 0 && typeof params.expiresAt === 'number' && params.expiresAt > 0) {
       base.shareExpiresAt = params.expiresAt;
     }
