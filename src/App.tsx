@@ -6299,7 +6299,7 @@ export default function App() {
       {/* Multimodal Visual Region Search ("Circle to Search"-style) Modal */}
       <Suspense fallback={null}>
         <VisualRegionSearchModal
-          open={visualRegionSearchOpen}
+          open={false}
           initialImageDataUrl={
             attachments.find((a) => Boolean(a.previewUrl) || a.content.startsWith('data:image/'))
               ?.previewUrl ||
@@ -6594,4 +6594,5 @@ export default function App() {
     </MotionConfig>
   );
 }
+
 
