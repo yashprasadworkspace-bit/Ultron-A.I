@@ -1,4 +1,4 @@
-import { createDefaultAdapters } from './adapters.ts';
+﻿import { createDefaultAdapters } from './adapters.ts';
 import {
   type ModelRegistry,
   type ModelRegistryEntry,
@@ -621,7 +621,7 @@ export class ModelRouter {
     } else if (code === 'context_limit_exceeded' || code === 'bad_request') {
       // Request-level constraint failure; do not mark provider or model unhealthy
     } else if (code === 'rate_limit') {
-      // Phase 2A: Model-isolated 429 cooldown — NEVER poisons healthy sibling models on the same provider!
+      // Phase 2A: Model-isolated 429 cooldown â€” NEVER poisons healthy sibling models on the same provider!
       // Capability isolation: when only `web_search` (e.g. free-tier Google Search grounding tool) hits 429,
       // cool down ONLY the `web_search` capability so normal `output_text` chat and vision turns stay healthy.
       const waitMs = details?.retryAfterMs
@@ -999,7 +999,7 @@ export class ModelRouter {
         continue;
       }
 
-      // Stage 3: Strict 3-layer capability check — reject 'unsupported' or 'unknown' for mandatory capabilities
+      // Stage 3: Strict 3-layer capability check â€” reject 'unsupported' or 'unknown' for mandatory capabilities
       let failedCap: { key: CapabilityKey; state: 'unsupported' | 'unknown' } | null = null;
       for (const reqCap of capReqs.requiredCapabilities) {
         let effectiveState = resolveEffectiveCapability(entry.capabilities, reqCap);
@@ -1074,7 +1074,7 @@ export class ModelRouter {
         }
       }
 
-      // Check model-level cooldown (isolated per-model — does NOT affect healthy sibling models)
+      // Check model-level cooldown (isolated per-model â€” does NOT affect healthy sibling models)
       const needsWebSearchCap = capReqs.requiredCapabilities.includes('web_search');
       if (
         this.isModelCoolingDown(item.provider, item.model) ||
@@ -2326,7 +2326,23 @@ export class ModelRouter {
             timeoutMs: 25_000,
             fastFailOnRateLimit: true,
           },
+                    {
+            provider: 'gemini',
+            model: 'gemini-2.5-flash',
+            label: 'gemini-2.5-flash (Google Search)',
+            useWebSearch: true,
+            timeoutMs: 20_000,
+            fastFailOnRateLimit: true,
+          },
           {
+            provider: 'gemini',
+            model: 'gemini-3.5-flash',
+            label: 'gemini-3.5-flash (Google Search)',
+            useWebSearch: true,
+            timeoutMs: 20_000,
+            fastFailOnRateLimit: true,
+          },
+{
             provider: 'gemini',
             model: 'gemini-3.1-flash-lite',
             label: 'gemini-3.1-flash-lite (Google Search)',
@@ -2750,3 +2766,4 @@ export class ModelRouter {
 }
 
 export const defaultModelRouter = new ModelRouter();
+
