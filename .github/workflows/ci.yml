@@ -21,12 +21,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
   eslint:
     name: ESLint (Code & Firestore Security Rules)
@@ -40,12 +36,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
       - name: Run ESLint
         run: npm run lint:code
 
@@ -61,12 +53,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
@@ -82,12 +70,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
       - name: Run automated verification and regression test suite
         run: npm test
 
@@ -108,12 +92,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
       - name: Verify Firebase CLI and Java availability
         run: |
           java -version
@@ -140,12 +120,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
       - name: Build production client and server bundles
         run: npm run build
 
