@@ -300,7 +300,8 @@ test('Firestore Emulator Rules: customRoles and savedSkills enforce owner CRUD a
     setDoc(doc(dbA, 'customRoles', 'roleA'), {
       ownerId: 'userA',
       name: 'Security Auditor',
-      systemPrompt: 'Focus on threat modeling and least privilege.',
+      description: 'Audits architectures and permissions.',
+      systemRules: 'Focus on threat modeling and least privilege.',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     }),
@@ -309,7 +310,8 @@ test('Firestore Emulator Rules: customRoles and savedSkills enforce owner CRUD a
   await assertFails(getDoc(doc(dbB, 'customRoles', 'roleA')));
   await assertFails(
     updateDoc(doc(dbA, 'customRoles', 'roleA'), {
-      systemPrompt: 'P'.repeat(8001),
+      systemRules: 'P'.repeat(8001),
+      updatedAt: serverTimestamp(),
     }),
   );
 
