@@ -319,10 +319,9 @@ test('Firestore Emulator Rules: customRoles and savedSkills enforce owner CRUD a
     setDoc(doc(dbA, 'savedSkills', 'skillA'), {
       ownerId: 'userA',
       name: 'API Contract Reviewer',
-      description: 'Checks OpenAPI schemas and boundary assertions.',
+      sourceUrl: 'https://example.com/skills/api-contract-reviewer',
       content: '# Skill Instructions\nReview input schemas carefully.',
       enabled: true,
-      version: '1.0.0',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     }),
