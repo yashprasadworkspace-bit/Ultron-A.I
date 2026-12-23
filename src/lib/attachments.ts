@@ -315,8 +315,11 @@ export async function processAndExtractAttachmentFile(
     };
   }
 
-  const DIRECT_UPLOAD_THRESHOLD_BYTES = 3 * 1024 * 1024;
-  if (file.size > DIRECT_UPLOAD_THRESHOLD_BYTES && supabase) {
+  const DIRECT_UPLOAD_THRESHOLD_BYTES = 1 * 1024 * 1024;
+  if (file.size > DIRECT_UPLOAD_THRESHOLD_BYTES) {
+    if (!supabase) {
+      throw new Error('Supabase Storage is not configured (missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY in Vercel build).');
+    }
     const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = `uploads/${Date.now()}_${safeName}`;
     const { error: uploadError } = await supabase.storage
@@ -475,4 +478,5 @@ export function serializeAttachmentsForChatRequest(
     };
   });
 }
+
 
