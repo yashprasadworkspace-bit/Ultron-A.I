@@ -659,7 +659,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onNewChat();
                       },
                     },
-                    {
+                    false && {
                       id: 'workspace' as const,
                       label: 'Workspace',
                       icon: <FolderKanban className="w-3.5 h-3.5 shrink-0" />,
@@ -1974,4 +1974,5 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </>
   );
 };
+
 
