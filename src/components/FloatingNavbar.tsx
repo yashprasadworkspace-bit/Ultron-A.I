@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -130,7 +130,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
       return src.charAt(0).toUpperCase();
     }, [user]);
 
-    // Animated Sun / Moon Appearance Toggle — ONLY Light (Sun) & Dark (Moon)
+    // Animated Sun / Moon Appearance Toggle â€” ONLY Light (Sun) & Dark (Moon)
     const appearanceToggle = (
       <motion.button
         type="button"
@@ -181,7 +181,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
         whileHover={prefersReducedMotion ? undefined : { y: -0.5 }}
         whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
         transition={TACTILE_TRANSITION}
-        title={`Signed in as ${user.displayName || user.email || 'Account'} · Account & preferences`}
+        title={`Signed in as ${user.displayName || user.email || 'Account'} Â· Account & preferences`}
         aria-label="Open account settings"
         className="h-8.5 pl-1 pr-2 rounded-xl inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer touch-manipulation hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
         style={{ color: 'var(--text-primary)' }}
@@ -283,7 +283,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
                 whileHover={prefersReducedMotion ? undefined : { y: -0.5 }}
                 whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
                 transition={TACTILE_TRANSITION}
-                title="Open Command Palette (⌘K)"
+                title="Open Command Palette (âŒ˜K)"
                 aria-label="Open Command Palette"
                 className="h-8.5 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11.5px] font-medium transition-colors cursor-pointer touch-manipulation hover:border-[var(--accent-border)]"
                 style={{
@@ -294,7 +294,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
               >
                 <Command className="w-3.5 h-3.5" style={{ color: 'var(--accent-primary)' }} />
                 <span className="hidden sm:inline">Command</span>
-                <kbd className="font-mono text-[10px] opacity-75">⌘K</kbd>
+                <kbd className="font-mono text-[10px] opacity-75">âŒ˜K</kbd>
               </motion.button>
             )}
             {appearanceToggle}
@@ -304,7 +304,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
               whileHover={prefersReducedMotion ? undefined : { y: -0.5 }}
               whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
               transition={TACTILE_TRANSITION}
-              title="Settings (⌘,)"
+              title="Settings (âŒ˜,)"
               aria-label="Open settings"
               className="group w-8.5 h-8.5 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer touch-manipulation hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
               style={{ color: 'var(--text-secondary)' }}
@@ -480,7 +480,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
               whileHover={prefersReducedMotion ? undefined : { y: -0.5 }}
               whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
               transition={TACTILE_TRANSITION}
-              title="Open Command Palette (⌘K)"
+              title="Open Command Palette (âŒ˜K)"
               aria-label="Open Command Palette"
               className="h-8 px-2 rounded-lg border inline-flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer touch-manipulation hover:border-[var(--accent-border)]"
               style={{
@@ -490,7 +490,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
               }}
             >
               <Command className="w-3.5 h-3.5" style={{ color: 'var(--accent-primary)' }} />
-              <kbd className="hidden sm:inline font-mono text-[10px]">⌘K</kbd>
+              <kbd className="hidden sm:inline font-mono text-[10px]">âŒ˜K</kbd>
             </motion.button>
           )}
 
@@ -500,7 +500,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
             whileHover={prefersReducedMotion ? undefined : { y: -0.5 }}
             whileTap={prefersReducedMotion ? undefined : TACTILE_TAP}
             transition={TACTILE_TRANSITION}
-            title="Settings & Preferences (⌘,)"
+            title="Settings & Preferences (âŒ˜,)"
             aria-label="Open settings"
             className="group inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer touch-manipulation hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
             style={{ color: 'var(--text-secondary)' }}
@@ -516,7 +516,7 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
 
           {appearanceToggle}
 
-          {onToggleRightPanel && (
+          {false && onToggleRightPanel && (
             <motion.button
               type="button"
               onClick={onToggleRightPanel}
@@ -555,3 +555,4 @@ export const FloatingNavbar: React.FC<FloatingNavbarProps> = React.memo(
   },
 );
 FloatingNavbar.displayName = 'FloatingNavbar';
+

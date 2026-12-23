@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -429,7 +429,7 @@ export default function App() {
   const [isSubmittingTraining, setIsSubmittingTraining] = useState(false);
   const [trainedToastByMsgId, setTrainedToastByMsgId] = useState<Record<string, string>>({});
   const [recentlyCompletedMsgId, setRecentlyCompletedMsgId] = useState<string | null>(null);
-  const [preTokenStage, setPreTokenStage] = useState<'Thinking…' | 'Drafting…'>('Thinking…');
+  const [preTokenStage, setPreTokenStage] = useState<'Thinkingâ€¦' | 'Draftingâ€¦'>('Thinkingâ€¦');
   const [headerShareCopied, setHeaderShareCopied] = useState(false);
 
   // Phase 11.1 Task Plans (modularized via useTaskPlans)
@@ -707,7 +707,7 @@ export default function App() {
           type: 'file',
           mimeType: 'text/plain',
           content: folder.contextSnippet,
-          meta: `${folder.fileCount} files · ${folder.summary}`,
+          meta: `${folder.fileCount} files Â· ${folder.summary}`,
           byteSize: folder.contextSnippet.length,
         };
         return [...prev.slice(-7), item];
@@ -738,7 +738,7 @@ export default function App() {
 
   const handleToggleRightPanel = useCallback(() => {
     userToggledRightPanelRef.current = true;
-    const next = !rightPanelOpenRef.current;
+    const next = false;
     setRightPanelOpen(next);
     triggerSpatialPullBackSettle(1.014, next ? -6 : 6, 0, 240);
   }, [triggerSpatialPullBackSettle]);
@@ -807,7 +807,7 @@ export default function App() {
         setSidebarOpen(true);
       }
       if (!userToggledRightPanelRef.current) {
-        setRightPanelOpen(true);
+        setRightPanelOpen(false);
       }
     }
   }, [hasActiveConversation]);
@@ -1220,18 +1220,18 @@ export default function App() {
     };
   }, []);
 
-  // Multi-stage pre-token status progression ("Thinking…" → "Drafting…")
+  // Multi-stage pre-token status progression ("Thinkingâ€¦" â†’ "Draftingâ€¦")
   const isAwaitingFirstToken = Boolean(
     streamingMsg && !streamingMsg.content && streamingMsg.mode !== 'debate',
   );
   useEffect(() => {
     if (!isAwaitingFirstToken) {
-      setPreTokenStage('Thinking…');
+      setPreTokenStage('Thinkingâ€¦');
       return;
     }
-    setPreTokenStage('Thinking…');
+    setPreTokenStage('Thinkingâ€¦');
     const timer = window.setTimeout(() => {
-      setPreTokenStage('Drafting…');
+      setPreTokenStage('Draftingâ€¦');
     }, 720);
     return () => window.clearTimeout(timer);
   }, [isAwaitingFirstToken, streamingMsg?.id]);
@@ -1744,7 +1744,7 @@ export default function App() {
         updatedAt: now,
       };
       setExternalWorkspaceDoc(docItem);
-      setRightPanelOpen(true);
+      setRightPanelOpen(false);
     },
     [],
   );
@@ -2022,7 +2022,7 @@ export default function App() {
         `### Key Takeaways\n${pack.keyPoints.map((kp) => `- ${kp}`).join('\n')}`,
         pack.formulas.length > 0
           ? `### Formulas & Core Terms\n${pack.formulas
-              .map((f) => `- **${f.label}:** \`${f.expression}\` — ${f.note}`)
+              .map((f) => `- **${f.label}:** \`${f.expression}\` â€” ${f.note}`)
               .join('\n')}`
           : '',
         `### Revision Notes\n${pack.revisionNotesMarkdown}`,
@@ -2031,7 +2031,7 @@ export default function App() {
             (q, i) =>
               `**Q${i + 1}. ${q.question}**\n${q.options
                 .map((opt, oi) => `  ${String.fromCharCode(65 + oi)}. ${opt}`)
-                .join('\n')}\n  *Answer:* ${String.fromCharCode(65 + q.correctIndex)} — ${q.explanation}`,
+                .join('\n')}\n  *Answer:* ${String.fromCharCode(65 + q.correctIndex)} â€” ${q.explanation}`,
           )
           .join('\n\n')}`,
       ]
@@ -2046,7 +2046,7 @@ export default function App() {
         content: mdSections,
         mode: 'normal',
         outputType: 'chat',
-        thinkingLabel: '📚 Study Pack Studio',
+        thinkingLabel: 'ðŸ“š Study Pack Studio',
         mediaType: 'none',
         pdfRequested: true,
         createdAt: Date.now(),
@@ -2279,8 +2279,8 @@ export default function App() {
           canDiagramFallback: useOutput === 'image',
           message:
             useOutput === 'video'
-              ? 'AI Video Generation is paused — it requires a paid API key and is coming soon in the next version.'
-              : 'HD Image Generation is paused — it requires a paid API key and is coming soon in the next version. Free SVG Diagrams are still available.',
+              ? 'AI Video Generation is paused â€” it requires a paid API key and is coming soon in the next version.'
+              : 'HD Image Generation is paused â€” it requires a paid API key and is coming soon in the next version. Free SVG Diagrams are still available.',
         });
         return;
       }
@@ -2523,17 +2523,17 @@ export default function App() {
             : VIDEO_MOTION_PRESETS.find((m) => m.id === useVideoMotion)?.label || 'Cinematic Pan';
         const activeAspect = useOutput === 'image' ? useImageAspect : useVideoAspect;
         const initialStage = useAutoEnhance
-          ? 'Enhancing prompt with lighting & lens detail…'
+          ? 'Enhancing prompt with lighting & lens detailâ€¦'
           : useOutput === 'image'
-            ? 'Rendering high-definition visual…'
-            : 'Submitting video render job…';
+            ? 'Rendering high-definition visualâ€¦'
+            : 'Submitting video render jobâ€¦';
 
         setStreamingMsg({
           id: assistantId,
           thinkingLabel:
             useOutput === 'image'
-              ? `Image Studio · ${activeStyleLabel} · ${activeAspect}`
-              : `Video Studio · ${activeStyleLabel} · ${activeAspect}`,
+              ? `Image Studio Â· ${activeStyleLabel} Â· ${activeAspect}`
+              : `Video Studio Â· ${activeStyleLabel} Â· ${activeAspect}`,
           liveStage: initialStage,
           thinkingSteps: [],
           activeReasoningIds: ['fast'],
@@ -2678,7 +2678,7 @@ export default function App() {
 
                 if (eventName === 'progress') {
                   const stage =
-                    typeof parsed.stage === 'string' ? parsed.stage : 'Rendering media…';
+                    typeof parsed.stage === 'string' ? parsed.stage : 'Rendering mediaâ€¦';
                   const stepIndex =
                     typeof parsed.stepIndex === 'number' ? parsed.stepIndex : 2;
                   const totalSteps =
@@ -2742,9 +2742,9 @@ export default function App() {
       // --- CHAT / 2-ROUND COUNCIL LIVE CHAT + FINAL ANALYZER SSE STREAMING FLOW ---
       const initialLabel =
         useMode === 'debate'
-          ? 'Council Live Chat · 2 Rounds'
+          ? 'Council Live Chat Â· 2 Rounds'
           : useMode === 'fast'
-            ? '⚡ Fast'
+            ? 'âš¡ Fast'
             : 'Normal';
       let streamState = createInitialDebateStreamState({
         mode: useMode,
@@ -3202,7 +3202,7 @@ export default function App() {
                   handleUpdateSettings({ ...latestSettings, memories: merged.memories });
                 }
               } catch {
-                // Silent background learning — never interrupt the user
+                // Silent background learning â€” never interrupt the user
               } finally {
                 isEvolvingMemoryRef.current = false;
               }
@@ -3853,7 +3853,7 @@ export default function App() {
                   {msg.attachmentsMeta.map((name, idx) => (
                     <span key={`${name}-${idx}`}>
                       Attached: {name}
-                      {idx < msg.attachmentsMeta!.length - 1 ? ' · ' : ''}
+                      {idx < msg.attachmentsMeta!.length - 1 ? ' Â· ' : ''}
                     </span>
                   ))}
                 </div>
@@ -3888,7 +3888,7 @@ export default function App() {
                       style={{ color: 'var(--accent-primary)' }}
                     />
                     <span>Polished before sending</span>
-                    <span aria-hidden="true">•</span>
+                    <span aria-hidden="true">â€¢</span>
                     <button
                       type="button"
                       onClick={() => handleUndoAutoFixedMessage(msg.id)}
@@ -3931,7 +3931,7 @@ export default function App() {
               <ThinkingBar
                 label={
                   msg.thinkingLabel ||
-                  (isDebateReply ? 'Council Live Chat · 2 Rounds' : '⚡ Fast')
+                  (isDebateReply ? 'Council Live Chat Â· 2 Rounds' : 'âš¡ Fast')
                 }
                 steps={msg.thinkingSteps}
                 isDebateMode={isDebateReply}
@@ -4404,7 +4404,7 @@ export default function App() {
                                   ? 'var(--accent-primary)'
                                   : 'var(--text-muted)',
                             }}
-                            title="Sharp / Savage — reinforce this edge in future replies"
+                            title="Sharp / Savage â€” reinforce this edge in future replies"
                             aria-pressed={feedbackByMsgId[msg.id] === 'sharp'}
                           >
                             <Flame className="w-3.5 h-3.5" />
@@ -4439,7 +4439,7 @@ export default function App() {
                                   ? '#fb7185'
                                   : 'var(--text-muted)',
                             }}
-                            title="Missed the mark — tell Ultron how to improve"
+                            title="Missed the mark â€” tell Ultron how to improve"
                             aria-pressed={feedbackByMsgId[msg.id] === 'missed'}
                           >
                             <ThumbsDown className="w-3.5 h-3.5" />
@@ -4615,7 +4615,7 @@ export default function App() {
                             type="text"
                             value={trainingNote}
                             onChange={(e) => setTrainingNote(e.target.value)}
-                            placeholder="e.g., Talk like a chill smart friend, hook me faster, fewer bullets…"
+                            placeholder="e.g., Talk like a chill smart friend, hook me faster, fewer bulletsâ€¦"
                             maxLength={400}
                             className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border text-xs focus:outline-none"
                             style={{
@@ -4726,7 +4726,7 @@ export default function App() {
                           <ul className="space-y-1">
                             {appliedMemories.map((mem, mIdx) => (
                               <li key={`${mem}-${mIdx}`} className="flex items-start gap-1.5">
-                                <span style={{ color: 'var(--accent-primary)' }}>•</span>
+                                <span style={{ color: 'var(--accent-primary)' }}>â€¢</span>
                                 <span>{stripMemoryPin(mem)}</span>
                               </li>
                             ))}
@@ -4804,7 +4804,7 @@ export default function App() {
         <div className="text-center space-y-4">
           <UltronLogo size="lg" glowColor={settings.coreGlowColor} className="mx-auto" />
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Loading shared Ultron AI conversation…
+            Loading shared Ultron AI conversationâ€¦
           </p>
         </div>
       </div>
@@ -4871,7 +4871,7 @@ export default function App() {
           ) : (
             <>
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Shared by {sharedSnapshot.authorName} ·{' '}
+                Shared by {sharedSnapshot.authorName} Â·{' '}
                 {new Date(sharedSnapshot.updatedAt).toLocaleDateString()}
               </div>
               {sharedSnapshot.messages.map((m, idx) => (
@@ -4898,7 +4898,7 @@ export default function App() {
                           <ThinkingBar
                             label={
                               m.thinkingLabel ||
-                              (m.mode === 'debate' ? 'Council Live Chat · 2 Rounds' : '⚡ Fast')
+                              (m.mode === 'debate' ? 'Council Live Chat Â· 2 Rounds' : 'âš¡ Fast')
                             }
                             steps={m.thinkingSteps}
                             isDebateMode={m.mode === 'debate'}
@@ -4921,7 +4921,7 @@ export default function App() {
                                       className="font-display text-sm font-semibold"
                                       style={{ color: 'var(--text-primary)' }}
                                     >
-                                      Final Analyzer · Final Verdict
+                                      Final Analyzer Â· Final Verdict
                                     </div>
                                     <div
                                       className="text-[11px]"
@@ -5117,7 +5117,7 @@ export default function App() {
           settings={settings}
           logoLayoutId={undefined}
           introHidden={false}
-          rightPanelOpen={!showWelcome && rightPanelOpen}
+          rightPanelOpen={false}
           onToggleRightPanel={handleToggleRightPanel}
           onSignInGoogle={() => void handleGoogleSignIn()}
           onSignOut={() => void handleSignOut()}
@@ -5218,7 +5218,7 @@ export default function App() {
               onOpenSettings={(tab) => handleOpenSettingsTab(tab || 'themes')}
               onOpenShareGuard={() => setShareGuardOpen(true)}
               onGoogleSignIn={() => void handleGoogleSignIn()}
-              rightPanelOpen={rightPanelOpen}
+              rightPanelOpen={false}
               onToggleRightPanel={handleToggleRightPanel}
               attachedContextCount={attachedFolderCount}
               spatialFocused={spatialCamera.focused}
@@ -5298,7 +5298,7 @@ export default function App() {
                   }}
                 >
                   <Minimize2 className="w-3 h-3" style={{ color: 'var(--accent-primary)' }} />
-                  <span>Focused view · Pull back</span>
+                  <span>Focused view Â· Pull back</span>
                   <span className="font-mono text-[10px] opacity-65 ml-0.5">Esc</span>
                 </motion.button>
               )}
@@ -5325,7 +5325,7 @@ export default function App() {
               <Suspense
                 fallback={
                   <div className="max-w-4xl mx-auto px-6 py-16 flex items-center justify-center text-xs text-slate-400">
-                    Loading Studio workspace…
+                    Loading Studio workspaceâ€¦
                   </div>
                 }
               >
@@ -5341,7 +5341,7 @@ export default function App() {
                   }}
                   onPublishDocumentToWorkspace={(doc) => {
                     setExternalWorkspaceDoc(doc);
-                    setRightPanelOpen(true);
+                    setRightPanelOpen(false);
                   }}
                   taskPlansById={taskPlansById}
                   onApproveTaskStep={handleApproveTaskStep}
@@ -5403,7 +5403,7 @@ export default function App() {
                       style={{ color: 'var(--accent-primary)' }}
                     />
                     <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
-                      “{sidebarSearchQuery.trim()}”
+                      â€œ{sidebarSearchQuery.trim()}â€
                     </span>
                     <span
                       className="font-mono text-[11px] tabular-nums shrink-0"
@@ -5411,7 +5411,7 @@ export default function App() {
                     >
                       {matchingActiveMessageIds.length > 0
                         ? `${matchingActiveMessageIds.length} of ${activeMessages.length} ${activeMessages.length === 1 ? 'msg' : 'msgs'}`
-                        : 'Matched title · 0 message hits'}
+                        : 'Matched title Â· 0 message hits'}
                     </span>
                   </div>
 
@@ -5553,7 +5553,7 @@ export default function App() {
                   </ErrorBoundary>
                 ))}
 
-              {/* Active Streaming Assistant Reply — Crisp Spring Entrance + Layout-Stabilized Transition */}
+              {/* Active Streaming Assistant Reply â€” Crisp Spring Entrance + Layout-Stabilized Transition */}
               {streamingMsg && (
                 <motion.div
                   key={streamingMsg.id}
@@ -5576,7 +5576,7 @@ export default function App() {
                           ? streamingMsg.liveStage
                           : streamingMsg.content
                             ? ''
-                            : streamingMsg.liveStage && streamingMsg.liveStage !== 'Thinking…'
+                            : streamingMsg.liveStage && streamingMsg.liveStage !== 'Thinkingâ€¦'
                               ? streamingMsg.liveStage
                               : preTokenStage
                       }
@@ -5619,15 +5619,15 @@ export default function App() {
                             className="font-display text-sm font-semibold tracking-tight"
                             style={{ color: 'var(--text-primary)' }}
                           >
-                            Final Analyzer · Final Verdict
+                            Final Analyzer Â· Final Verdict
                           </div>
                           <div
                             className="text-[11px] min-h-[16px]"
                             style={{ color: 'var(--text-muted)' }}
                           >
                             {streamingMsg.content
-                              ? 'Streaming unified verdict from 2-round council debate…'
-                              : 'Weighing Round 1 positions & Round 2 rebuttals…'}
+                              ? 'Streaming unified verdict from 2-round council debateâ€¦'
+                              : 'Weighing Round 1 positions & Round 2 rebuttalsâ€¦'}
                           </div>
                         </div>
                       </div>
@@ -5658,7 +5658,7 @@ export default function App() {
                                   <span className="absolute inset-0 rounded-full ultron-orbital-ring" />
                                   <span className="h-1.5 w-1.5 rounded-full ultron-writing-dot" />
                                 </span>
-                                <span className="leading-4 whitespace-nowrap">Drafting final verdict…</span>
+                                <span className="leading-4 whitespace-nowrap">Drafting final verdictâ€¦</span>
                               </div>
                               <div className="h-3.5 rounded-md w-3/4 ultron-shimmer" />
                               <div className="h-3.5 rounded-md w-5/6 ultron-shimmer" />
@@ -5887,8 +5887,8 @@ export default function App() {
                         >
                           {retryCard.tierRestricted
                             ? retryCard.outputType === 'video'
-                              ? 'AI Video Generation · Coming Soon in Next Version'
-                              : 'HD Image Generation · Coming Soon in Next Version'
+                              ? 'AI Video Generation Â· Coming Soon in Next Version'
+                              : 'HD Image Generation Â· Coming Soon in Next Version'
                             : retryCard.mode === 'debate'
                               ? 'Council Temporarily Busy'
                               : 'Response Interrupted'}
@@ -6138,7 +6138,7 @@ export default function App() {
                     className="min-h-[32px] px-3 rounded-lg font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer shrink-0"
                     style={{ color: 'var(--accent-primary)' }}
                   >
-                    {isHydratingTaskPlans ? 'Retrying…' : 'Retry task sync'}
+                    {isHydratingTaskPlans ? 'Retryingâ€¦' : 'Retry task sync'}
                   </button>
                 </div>
               )}
@@ -6172,7 +6172,7 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Bottom Studio Composer Dock — Shown in Active Chat Workspace */}
+        {/* Bottom Studio Composer Dock â€” Shown in Active Chat Workspace */}
         {activeCommandSection === 'workspace' && !showWelcome && (
           <motion.div
             className="relative z-10 shrink-0"
@@ -6192,7 +6192,7 @@ export default function App() {
       {/* Third Studio Pane: Collapsible Right File Explorer & Integrated Workspace */}
       <ErrorBoundary compact scopeName="Workspace Context">
         <RightContextPanel
-          isOpen={!showWelcome && rightPanelOpen}
+          isOpen={false}
           onToggleOpen={handleToggleRightPanel}
           attachments={attachments}
           onAttachFolderContext={handleAttachFolderContext}
@@ -6408,7 +6408,7 @@ export default function App() {
             label: 'New Session',
             description: 'Start a clean conversation thread',
             category: 'Command',
-            shortcut: '⌘⇧N',
+            shortcut: 'âŒ˜â‡§N',
             keywords: ['clear', 'reset', 'new', 'chat'],
             onSelect: handleNewChat,
           },
@@ -6534,7 +6534,7 @@ export default function App() {
           {
             id: 'cmd-cycle-web-search',
             label: `Web Search: ${webSearchMode === 'auto' ? 'Auto' : webSearchMode === 'on' ? 'Always On' : 'Off'}`,
-            description: 'Cycle live Google Search grounding preference (Auto → On → Off)',
+            description: 'Cycle live Google Search grounding preference (Auto â†’ On â†’ Off)',
             category: 'Workspace',
             shortcut: '/search',
             keywords: ['web', 'search', 'grounding', 'google'],
@@ -6563,7 +6563,7 @@ export default function App() {
             label: 'Open Settings',
             description: 'Configure voice, personal memory, themes, and links',
             category: 'Workspace',
-            shortcut: '⌘,',
+            shortcut: 'âŒ˜,',
             keywords: ['preferences', 'config', 'voice', 'memory'],
             onSelect: () => handleOpenSettingsTab('themes'),
           },
@@ -6594,3 +6594,4 @@ export default function App() {
     </MotionConfig>
   );
 }
+
