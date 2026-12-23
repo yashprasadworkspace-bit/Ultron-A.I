@@ -315,9 +315,9 @@ export async function processAndExtractAttachmentFile(
   }
 
   const serializedPayload = JSON.stringify(extractRequestBody);
-  if (serializedPayload.length > 3_900_000) {
+  if (serializedPayload.length > 1024 * 1024 * 1024) {
     throw new Error(
-      `"${fileName}" exceeds the 4 MB cloud upload limit once encoded. Please compress or use a smaller file.`,
+      `"${fileName}" exceeds the 1 GB cloud upload limit once encoded. Please compress or use a smaller file.`,
     );
   }
 
