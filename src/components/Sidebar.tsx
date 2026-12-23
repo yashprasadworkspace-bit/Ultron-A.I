@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
   Archive,
@@ -759,7 +759,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {onSelectCommandSection && (
               <div
-                className="pt-1 pb-1.5 border-t space-y-1"
+                className="hidden pt-1 pb-1.5 border-t space-y-1"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
                 <div
@@ -866,7 +866,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       ? 'Filter thread titles...'
                       : searchScope === 'content'
                         ? 'Search message content...'
-                        : 'Full-text search ("exact phrase")...'
+                        : 'Search chats...'
                   }
                   aria-label="Full-text search across historical chat threads and message content"
                   className="w-full pl-8 pr-8 py-2 rounded-lg border text-xs transition-[border-color,box-shadow,background-color] duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/50 [&::-webkit-search-cancel-button]:hidden"
@@ -1077,16 +1077,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                     )}
                     {searchQuery.trim().length > 0
-                      ? `${filteredThreads.length} ${filteredThreads.length === 1 ? 'thread' : 'threads'} · ${totalMessageMatches} ${totalMessageMatches === 1 ? 'msg' : 'msgs'}${
+                      ? `${filteredThreads.length} ${filteredThreads.length === 1 ? 'thread' : 'threads'} Â· ${totalMessageMatches} ${totalMessageMatches === 1 ? 'msg' : 'msgs'}${
                           isIndexingSearch
                             ? indexingProgress
-                              ? ` · ${indexingProgress.indexed}/${indexingProgress.total}`
-                              : ' · indexing…'
+                              ? ` Â· ${indexingProgress.indexed}/${indexingProgress.total}`
+                              : ' Â· indexingâ€¦'
                             : ''
                         }`
                       : indexingProgress
-                        ? `Indexing history (${indexingProgress.indexed}/${indexingProgress.total})…`
-                        : 'Indexing message history…'}
+                        ? `Indexing history (${indexingProgress.indexed}/${indexingProgress.total})â€¦`
+                        : 'Indexing message historyâ€¦'}
                   </span>
                   {searchQuery.trim().length > 0 && (
                     <button
@@ -1206,8 +1206,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="px-2 py-8 text-center space-y-2">
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     {isIndexingSearch
-                      ? 'Searching historical messages…'
-                      : `No messages match “${searchQuery.trim()}”`}
+                      ? 'Searching historical messagesâ€¦'
+                      : `No messages match â€œ${searchQuery.trim()}â€`}
                   </p>
                   <button
                     type="button"
@@ -1305,7 +1305,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="px-2 py-8 text-center space-y-2">
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   {searchQuery.trim()
-                    ? `No threads match “${searchQuery.trim()}”`
+                    ? `No threads match â€œ${searchQuery.trim()}â€`
                     : activeLabelFilter !== 'all'
                       ? `No threads labeled ${getThreadLabelConfig(activeLabelFilter)?.name || activeLabelFilter}`
                       : 'Your conversations appear here'}
@@ -1521,7 +1521,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                           : 'var(--border-subtle)',
                                         color: 'var(--accent-primary)',
                                       }}
-                                      title={`${contentMatch.matchingMessageCount} matching messages — click to ${isHitsExpanded ? 'collapse' : 'expand'}`}
+                                      title={`${contentMatch.matchingMessageCount} matching messages â€” click to ${isHitsExpanded ? 'collapse' : 'expand'}`}
                                     >
                                       <span>{contentMatch.matchingMessageCount} hits</span>
                                       {isHitsExpanded ? (
@@ -1577,7 +1577,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                         className="px-1.5 py-0.5 text-[10px] font-medium hover:underline cursor-pointer"
                                         style={{ color: 'var(--accent-primary)' }}
                                       >
-                                        +{contentMatch.hits.length - 6} more in Messages view →
+                                        +{contentMatch.hits.length - 6} more in Messages view â†’
                                       </button>
                                     )}
                                   </div>
@@ -1783,7 +1783,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Structured Workspace & Intelligence Navigation Hub */}
           {/* Minimalist Icon-Led Quick Tools Strip */}
           <div
-            className="px-3 py-2 border-t flex items-center justify-between gap-1 shrink-0"
+            className="hidden px-3 py-2 border-t flex items-center justify-between gap-1 shrink-0"
             style={{ borderColor: 'var(--border-subtle)' }}
             role="toolbar"
             aria-label="Workspace quick tools"
@@ -1889,7 +1889,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={onOpenSettings}
                 className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer rounded-lg p-1 -ml-1 transition-colors hover:bg-black/[0.035] flex-1"
-                title="Account, themes & preferences (⌘,)"
+                title="Account, themes & preferences (âŒ˜,)"
               >
                 {settings.customAvatarData ? (
                   <img
@@ -1974,3 +1974,4 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </>
   );
 };
+
