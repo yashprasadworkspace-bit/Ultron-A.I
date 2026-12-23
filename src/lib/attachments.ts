@@ -1,6 +1,7 @@
-import type { User } from 'firebase/auth';
+﻿import type { User } from 'firebase/auth';
 import type { AttachmentItem, AttachmentKind } from '../types/ultron';
 import { buildAuthApiHeaders } from './storage';
+import { supabase, SUPABASE_UPLOAD_BUCKET } from './supabaseClient';
 
 export const CLIENT_MAX_IMAGE_BYTES = 1024 * 1024 * 1024;
 export const CLIENT_MAX_DOCUMENT_BINARY_BYTES = 1024 * 1024 * 1024;
@@ -314,6 +315,52 @@ export async function processAndExtractAttachmentFile(
     };
   }
 
+  const DIRECT_UPLOAD_THRESHOLD_BYTES = 3 * 1024 * 1024;
+  if (file.size > DIRECT_UPLOAD_THRESHOLD_BYTES && supabase) {
+    const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storagePath = `uploads/${Date.now()}_${safeName}`;
+    const { error: uploadError } = await supabase.storage
+      .from(SUPABASE_UPLOAD_BUCKET)
+      .upload(storagePath, file, {
+        contentType: inferredMime || 'application/octet-stream',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(`Could not upload "${fileName}" to Supabase Storage: ${uploadError.message}`);
+    }
+
+    const { data: urlData } = supabase.storage
+      .from(SUPABASE_UPLOAD_BUCKET)
+      .getPublicUrl(storagePath);
+    const publicUrl = urlData.publicUrl;
+    const sizeLabel =
+      file.size >= 1024 * 1024
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+    const isImage = classification.isImage;
+    const kind: AttachmentKind = isImage
+      ? 'image'
+      : classification.isPdf
+        ? 'pdf'
+        : classification.isDocx
+          ? 'docx'
+          : 'text';
+
+    return {
+      id: `${isImage ? 'img' : 'att'}_sb_${Date.now().toString(36)}`,
+      name: fileName,
+      type: 'url',
+      mimeType: inferredMime,
+      isImage,
+      kind,
+      byteSize: file.size,
+      meta: `${sizeLabel} · Cloud`,
+      ...(isImage ? { previewUrl: publicUrl } : {}),
+      content: publicUrl,
+    };
+  }
+
   const serializedPayload = JSON.stringify(extractRequestBody);
   if (serializedPayload.length > 1024 * 1024 * 1024) {
     throw new Error(
@@ -360,7 +407,7 @@ export async function processAndExtractAttachmentFile(
 
   const metaParts = [sizeKb];
   if (isImage && payload.width && payload.height) {
-    metaParts.push(`${payload.width}×${payload.height}`);
+    metaParts.push(`${payload.width}Ã—${payload.height}`);
   } else if (typeof payload.pageCount === 'number' && payload.pageCount > 0) {
     metaParts.push(`${payload.pageCount}p`);
   }
@@ -379,7 +426,7 @@ export async function processAndExtractAttachmentFile(
     pageCount: payload.pageCount,
     sectionCount: payload.sectionCount,
     warnings: Array.isArray(payload.warnings) && payload.warnings.length > 0 ? payload.warnings : undefined,
-    meta: metaParts.join(' · '),
+    meta: metaParts.join(' Â· '),
     ...(previewUrl ? { previewUrl } : {}),
     // Never generate fake "[Attached image: ...]" text placeholders; extracted docs hold a bounded preview for local metadata, while /api/chat resolves full stored payload by attachmentId.
     content: isImage
@@ -428,3 +475,4 @@ export function serializeAttachmentsForChatRequest(
     };
   });
 }
+
